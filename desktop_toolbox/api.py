@@ -71,7 +71,7 @@ class ToolboxAPI(ModelTask):
         self.media._close()
         self.transfer.stop()
         self.cancel()
-        self.speech.cancel()
+        self.speech._close()
         self.synthesis.cancel()
         self.ocr.cancel()
         self.removal.cancel()

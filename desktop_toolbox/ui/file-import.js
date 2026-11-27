@@ -6,7 +6,7 @@ for (const type of ["dragover", "drop"]) {
   });
 }
 
-export function bindFileImport(page, button, receive) {
+export function bindFileImport(page, button, receive, receiveText) {
   const zone = page.querySelector("[data-file-drop]");
   const available = () => !page.hidden && !button.disabled;
   zone.addEventListener("dragover", event => {
@@ -23,16 +23,31 @@ export function bindFileImport(page, button, receive) {
     if (available()) receive(event.detail);
   });
   document.addEventListener("paste", event => {
-    if (!available() || !event.clipboardData?.files.length) return;
-    event.preventDefault();
-    receive(null);
+    if (!available()) return;
+    if (event.clipboardData?.files.length) {
+      event.preventDefault();
+      receive(null);
+    } else if (receiveText && !event.target.closest?.("textarea, input, [contenteditable=true]")) {
+      const text = event.clipboardData?.getData("text/plain");
+      if (text) {
+        event.preventDefault();
+        receiveText(text);
+      }
+    }
   });
   // Explorer and Finder can supply file paths only through the native clipboard.
-  document.addEventListener("keydown", event => {
+  document.addEventListener("keydown", async event => {
     if (!available() || event.isComposing || event.repeat || event.altKey || event.shiftKey) return;
     if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "v") return;
     if (event.target.isContentEditable || event.target.closest?.('textarea, input:not([type=radio], [type=checkbox], [type=range])')) return;
     event.preventDefault();
+    if (receiveText) {
+      const text = await navigator.clipboard?.readText?.().catch(() => "");
+      if (text && /https?:\/\//i.test(text)) {
+        receiveText(text);
+        return;
+      }
+    }
     receive(null);
   });
 }

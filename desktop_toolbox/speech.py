@@ -1,6 +1,9 @@
 import multiprocessing
+import os
+import signal
+import subprocess
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import webview
 
@@ -8,6 +11,7 @@ from . import model
 from .file_import import clipboard_files, single_file
 from .task import ModelTask
 from .transcription import speech_worker
+from .video_link import shared_url
 
 LANGUAGES = {
     "auto": "自动识别", "zh": "中文", "en": "英语", "ja": "日语", "ko": "韩语",
@@ -62,7 +66,10 @@ class SpeechTool(ModelTask):
     def record(self, language):
         self._begin(None, language)
 
-    def _begin(self, path, language):
+    def import_link(self, text, language):
+        self._begin(None, language, url=shared_url(text))
+
+    def _begin(self, path, language, url=None):
         with self._lock:
             if language not in LANGUAGES:
                 raise ValueError("请选择支持的语音语言。")
@@ -76,8 +83,17 @@ class SpeechTool(ModelTask):
             self._finish = self._context.Event()
             self._session += 1
             self._segments.clear()
-            self._start("opening", lambda: self._listen(path, language, executable),
-                        name=path.name if path else "麦克风录音", seconds=0, elapsed=0)
+            def work():
+                if url:
+                    # The parent owns the directory even if a blocked network worker must be killed.
+                    with TemporaryDirectory(prefix="toolbox-speech-") as directory:
+                        self._listen(None, language, executable, url, directory)
+                else:
+                    self._listen(path, language, executable)
+
+            name = "网络视频" if url else (path.name if path else "麦克风录音")
+            self._start("resolving" if url else "opening", work, name=name,
+                        export_name=None, percent=None, seconds=0, elapsed=0)
 
     def finish_recording(self):
         with self._lock:
@@ -85,12 +101,12 @@ class SpeechTool(ModelTask):
                 self._finish.set()
                 self._update(stage="finishing")
 
-    def _listen(self, path, language, executable):
+    def _listen(self, path, language, executable, url=None, directory=None):
         receiver, sender = self._context.Pipe(duplex=False)
         abort = self._context.Event()
         process = self._context.Process(target=speech_worker, daemon=True,
                                         args=(sender, self._finish, self._directory / model.WHISPER.filename,
-                                              path, language, executable, abort))
+                                              path, language, executable, abort, url, directory))
         terminal = None
         try:
             process.start()
@@ -116,14 +132,30 @@ class SpeechTool(ModelTask):
             self._update(**terminal)
         finally:
             sender.close()
-            receiver.close()
             abort.set()
             if process.is_alive():
                 process.join(timeout=1)
             if process.is_alive():
-                process.terminate()
+                if url and os.name == "nt":
+                    subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                                   capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                elif url:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass  # The worker may still be starting its own session.
+                if process.is_alive():
+                    process.terminate()
                 process.join()
+            receiver.close()
             process.close()
+
+    def _close(self):
+        with self._lock:
+            worker = self._worker
+            self.cancel()
+        if worker:
+            worker.join()
 
     def export(self, kind):
         if kind not in ("txt", "srt"):
@@ -131,7 +163,7 @@ class SpeechTool(ModelTask):
         with self._lock:
             if not self._segments:
                 raise ValueError("暂无可导出的转写结果。")
-            name = Path(self._state["name"]).stem
+            name = self._state.get("export_name") or Path(self._state["name"]).stem
             segments = self._segments.copy()
         files = self._dialog(webview.FileDialog.SAVE, save_filename=f"{name}.{kind}",
                              file_types=(f"{kind.upper()} (*.{kind})",))

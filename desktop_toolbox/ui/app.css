@@ -55,7 +55,8 @@ button:disabled { opacity: .53; cursor: default; }
 }
 .swap:disabled { opacity: 1; color: var(--ds-text-tertiary); }
 .actions { display: flex; gap: 12px; align-items: center; margin-top: 16px; }
-.actions .btn { display: flex; gap: 9px; justify-content: center; align-items: center; min-width: 102px; min-height: 38px; font-weight: 600; }
+.actions .btn, .speech-actions .btn:has(> .icon) { display: flex; gap: 9px; justify-content: center; align-items: center; }
+.actions .btn { min-width: 102px; min-height: 38px; font-weight: 600; }
 kbd { font: 12px var(--ds-font-mono); }
 .message { color: var(--ds-danger); font-size: 14px; overflow-wrap: anywhere; }
 .model-area { margin-top: 29px; }
@@ -73,6 +74,8 @@ kbd { font: 12px var(--ds-font-mono); }
 .speech-input, .speech-result-head, .speech-footer, .speech-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .speech-input, .speech-result-head, .speech-footer { justify-content: space-between; gap: 12px; }
 .speech-language label { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+#speech-link-form { display: flex; align-items: center; flex: 1 0 100%; gap: 8px; }
+#speech-link-text { flex: 1; min-width: 0; resize: vertical; }
 .import-hint { margin: 0 0 10px; color: var(--ds-text-secondary); font-size: 13px; }
 [data-file-drop].dragging { outline: 2px dashed var(--ds-accent); outline-offset: -2px; }
 .speech-result { margin-top: 16px; }

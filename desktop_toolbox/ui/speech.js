@@ -5,7 +5,7 @@ import { downloadingFFmpeg, renderFFmpegCard } from "./ffmpeg-card.js";
 const el = id => document.getElementById("speech-" + id);
 const card = document.querySelector("#speech .model-card");
 const page = document.getElementById("speech");
-const jobStages = ["opening", "recording", "finishing", "decoding", "loading", "transcribing"];
+const jobStages = ["resolving", "fetching", "opening", "recording", "finishing", "decoding", "loading", "transcribing"];
 const segments = [];
 let api, config, picker, state, timer;
 let pending = false;
@@ -26,6 +26,9 @@ function renderControls() {
   const available = state.ready && state.engine.ready && !pending && !busy;
   renderFFmpegCard(el("engine"), state.engine, pending);
   el("file").disabled = !available;
+  el("link").disabled = !available;
+  el("link-text").disabled = !available;
+  el("link-start").disabled = !available;
   el("lang").disabled = !available;
   el("mic").disabled = recording ? pending : !available;
   el("mic-label").textContent = recording ? "结束录音并转写" : "开始录音";
@@ -63,9 +66,11 @@ function render(snapshot) {
   el("segments").append(fragment);
   el("placeholder").hidden = segments.length > 0;
   el("placeholder").textContent = jobStages.includes(state.stage) ? "正在等待转写结果…" :
-    (state.stage === "done" ? "未识别到语音。" : "选择音视频文件，或使用麦克风录音。");
+    (state.stage === "done" ? "未识别到语音。" : "转写结果将在这里显示。");
   if (atEnd) scroll.scrollTop = scroll.scrollHeight;
   const labels = {
+    resolving: "正在解析视频链接…",
+    fetching: state.percent == null ? "正在下载音轨…" : `正在下载音轨 · ${state.percent}%`,
     opening: "正在打开音频…", recording: "正在录音 · " + clock(state.seconds || 0),
     finishing: "正在结束录音…", decoding: "正在读取音轨…", loading: "正在加载语音模型…",
     transcribing: segments.length ? `正在转写 · 已识别 ${segments.length} 段` : "正在转写…",
@@ -129,7 +134,26 @@ async function initialize() {
     downloadingFFmpeg(state.engine.stage) ? api.pause_download() : api.download_engine());
   el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel() : api.download());
   el("file").onclick = () => invoke(() => api.open_file(picker.getValue()));
-  bindFileImport(page, el("file"), paths => invoke(() => api.import_files(paths, picker.getValue())));
+  const form = el("link-form");
+  const input = el("link-text");
+  function showLinkForm(show) {
+    form.hidden = !show;
+    el("link").setAttribute("aria-expanded", String(show));
+    if (show) input.focus();
+  }
+  function importLink(text) {
+    return invoke(async () => {
+      await api.import_link(text, picker.getValue());
+      showLinkForm(false);
+      input.value = "";
+    });
+  }
+  el("link").onclick = () => showLinkForm(form.hidden);
+  form.onsubmit = event => {
+    event.preventDefault();
+    importLink(input.value);
+  };
+  bindFileImport(page, el("file"), paths => invoke(() => api.import_files(paths, picker.getValue())), importLink);
   el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue()));
   el("stop").onclick = () => invoke(() => api.cancel());
   el("copy").onclick = () => invoke(async () => {

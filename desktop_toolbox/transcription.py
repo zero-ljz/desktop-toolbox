@@ -151,11 +151,17 @@ def transcribe(source, path, language, report, executable, abort):
             raise ValueError("音轨为空，请选择其他文件。")
 
 
-def speech_worker(sender, finish, model_path, media_path, language, executable, abort):
+def speech_worker(sender, finish, model_path, media_path, language, executable, abort, url=None, directory=None):
     def report(**event):
         sender.send(event)
 
     try:
+        if url:
+            from .video_link import download_audio
+
+            if os.name != "nt":
+                os.setsid()
+            media_path = download_audio(url, directory, executable, report, abort)
         with ExitStack() as stack:
             if media_path is None:
                 source = stack.enter_context(TemporaryFile())
