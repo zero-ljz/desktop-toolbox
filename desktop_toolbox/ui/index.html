@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>桌面工具箱</title>
   <link rel="stylesheet" href="vendor/ui.css">
+  <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="app.css">
   <script defer src="vendor/select.browser.js"></script>
   <script defer src="vendor/inputs.browser.js"></script>
@@ -28,26 +29,26 @@
     <nav class="sidebar" aria-label="工具导航">
       <div class="sidebar-header">
         <button class="sidebar-toggle" type="button" aria-label="收起导航">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <span class="icon" data-icon="navigation" aria-hidden="true"></span>
         </button>
-        <div class="sidebar-title"><span class="gallery-mark" aria-hidden="true"></span>桌面工具箱</div>
+        <div class="sidebar-title"><span class="toolbox-mark icon" data-icon="toolbox" aria-hidden="true"></span>桌面工具箱</div>
       </div>
       <div class="sidebar-primary">
         <div class="sidebar-group-label">工具</div>
       </div>
       <div class="sidebar-secondary">
         <button class="sidebar-item" type="button" aria-controls="settings">
-          <span class="sidebar-icon icon" aria-hidden="true">&#xE713;</span>
+          <span class="sidebar-icon icon" data-icon="settings" aria-hidden="true"></span>
           <span class="sidebar-label">设置</span>
         </button>
         <button class="sidebar-item" type="button" aria-controls="about">
-          <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg></span>
+          <span class="sidebar-icon icon" data-icon="info" aria-hidden="true"></span>
           <span class="sidebar-label">关于</span>
         </button>
       </div>
     </nav>
     <main class="content">
-      <section class="ds-page" id="translation" data-tool-icon="&#xF2B7;" aria-labelledby="translation-title">
+      <section class="ds-page" id="translation" data-tool-icon="translate" aria-labelledby="translation-title">
         <h1 id="translation-title" tabindex="-1">AI 翻译</h1>
         <div class="workspace">
           <section class="pane" aria-labelledby="source-title">
@@ -55,15 +56,15 @@
             <textarea id="input" spellcheck="false" dir="auto" placeholder="输入或粘贴要翻译的文本…" maxlength="6000"></textarea>
             <div class="pane-foot"><span id="count">0 / 6000</span><button id="clear" type="button" class="quiet" disabled>清空</button></div>
           </section>
-          <button id="swap" type="button" class="btn swap" aria-label="交换语言和文本" title="请选择具体的原文语言后交换" disabled><span class="icon" aria-hidden="true">&#xE8AB;</span></button>
+          <button id="swap" type="button" class="btn swap" aria-label="交换语言和文本" title="请选择具体的原文语言后交换" disabled><span class="icon" data-icon="arrow-swap" aria-hidden="true"></span></button>
           <section class="pane result" aria-labelledby="target-title">
             <div class="pane-head"><label id="target-title" for="output">译文</label><div id="target-picker"></div></div>
             <textarea id="output" readonly dir="auto" placeholder="译文将显示在这里"></textarea>
-            <div class="pane-foot"><span id="translation-status" role="status"></span><button id="copy" type="button" class="quiet" disabled><span class="icon" aria-hidden="true">&#xE8C8;</span> 复制</button></div>
+            <div class="pane-foot"><span id="translation-status" role="status"></span><button id="copy" type="button" class="quiet" disabled><span class="icon" data-icon="copy" aria-hidden="true"></span> 复制</button></div>
           </section>
         </div>
         <div class="actions">
-          <button type="button" class="btn btn-primary" id="translate" disabled><span class="icon" aria-hidden="true">&#xE8C1;</span><span id="translate-label">翻译</span></button>
+          <button type="button" class="btn btn-primary" id="translate" disabled><span class="icon" data-icon="translate" aria-hidden="true"></span><span id="translate-label">翻译</span></button>
           <kbd>Ctrl + Enter</kbd>
         </div>
         <p id="message" class="message" role="alert" hidden></p>
@@ -71,7 +72,7 @@
           <h2 id="model-heading">本地模型</h2>
           <div class="section-card model-card">
             <div class="model-row">
-              <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
               <div class="model-info">
                 <strong lang="en">Hy-MT2-1.8B <span>·</span> Q6_K</strong>
                 <div class="model-caption"><span id="model-dot"></span><span id="model-status" role="status">正在连接桌面应用…</span></div>
@@ -82,16 +83,16 @@
           </div>
         </section>
       </section>
-      <section class="ds-page" id="speech" data-tool-icon="&#xE720;" aria-labelledby="speech-title" hidden>
+      <section class="ds-page" id="speech" data-tool-icon="mic" aria-labelledby="speech-title" hidden>
         <h1 id="speech-title" tabindex="-1">语音转文字</h1>
         <div class="section-card speech-input" id="speech-drop" data-file-drop>
           <div class="speech-source">
             <h2>音频来源</h2>
             <p class="import-hint">可拖入音视频文件，或粘贴含视频链接的分享文案。</p>
             <div class="speech-actions">
-              <button id="speech-file" class="btn btn-primary" type="button" disabled><span class="icon" aria-hidden="true">&#xE8E5;</span> 选择文件转写</button>
-              <button id="speech-link" class="btn" type="button" aria-controls="speech-link-form" aria-expanded="false" disabled><span class="icon" aria-hidden="true">&#xE71B;</span> 粘贴视频链接</button>
-              <button id="speech-mic" class="btn" type="button" disabled><span class="icon" aria-hidden="true">&#xE720;</span> <span id="speech-mic-label">开始录音</span></button>
+              <button id="speech-file" class="btn btn-primary" type="button" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span> 选择文件转写</button>
+              <button id="speech-link" class="btn" type="button" aria-controls="speech-link-form" aria-expanded="false" disabled><span class="icon" data-icon="link" aria-hidden="true"></span> 粘贴视频链接</button>
+              <button id="speech-mic" class="btn" type="button" disabled><span class="icon" data-icon="mic" aria-hidden="true"></span> <span id="speech-mic-label">开始录音</span></button>
               <button id="speech-stop" class="btn" type="button" hidden>停止转写</button>
             </div>
           </div>
@@ -124,7 +125,7 @@
           <h2 id="speech-model-heading">本地模型与组件</h2>
           <div class="section-card model-card">
             <div class="model-row">
-              <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
               <div class="model-info">
                 <strong lang="en">Whisper small <span>·</span> Q5_1</strong>
                 <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div>
@@ -135,7 +136,7 @@
           </div>
           <div id="speech-engine" class="section-card model-card" hidden>
             <div class="model-row">
-              <span class="model-icon icon" aria-hidden="true">&#xE8B2;</span>
+              <span class="model-icon icon" data-icon="video-clip" aria-hidden="true"></span>
               <div class="model-info"><strong>FFmpeg 音频解码</strong>
                 <div class="model-caption"><span></span><span role="status"></span></div>
               </div>
@@ -145,7 +146,7 @@
           </div>
         </section>
       </section>
-      <section class="ds-page" id="synthesis" data-tool-icon="&#xE767;" aria-labelledby="synthesis-title" hidden>
+      <section class="ds-page" id="synthesis" data-tool-icon="speaker-2" aria-labelledby="synthesis-title" hidden>
         <h1 id="synthesis-title" tabindex="-1">语音合成</h1>
         <div class="section-card synthesis-editor">
           <label for="synthesis-text">文本内容</label>
@@ -172,7 +173,7 @@
         <section class="model-area" aria-labelledby="synthesis-model-title">
           <h2 id="synthesis-model-title">本地模型</h2>
           <div class="section-card model-card">
-            <div class="model-row"><span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+            <div class="model-row"><span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
               <div class="model-info"><strong lang="en">Qwen3-TTS 1.7B <span>·</span> CustomVoice</strong>
                 <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div></div>
               <button id="synthesis-download" class="btn" type="button" disabled>下载模型</button>
@@ -181,11 +182,11 @@
           </div>
         </section>
       </section>
-      <section class="ds-page" id="media" data-tool-icon="&#xE8B2;" aria-labelledby="media-title" hidden>
+      <section class="ds-page" id="media" data-tool-icon="video-clip" aria-labelledby="media-title" hidden>
         <h1 id="media-title" tabindex="-1">音视频转换器</h1>
         <div id="media-engine" class="section-card model-card">
           <div class="model-row">
-            <span class="model-icon icon" aria-hidden="true">&#xE8B2;</span>
+            <span class="model-icon icon" data-icon="video-clip" aria-hidden="true"></span>
             <div class="model-info"><strong>FFmpeg</strong>
               <div class="model-caption"><span></span><span id="media-engine-status" role="status">正在读取组件状态…</span></div>
             </div>
@@ -201,7 +202,7 @@
         </fieldset>
         <section class="section-card media-card" aria-labelledby="media-files-title">
           <div class="media-line"><h2 id="media-files-title">文件队列</h2><span class="media-muted" id="media-count"></span></div>
-          <div id="media-drop" data-file-drop><span class="icon" aria-hidden="true">&#xE8E5;</span><span>拖入或粘贴音视频文件</span>
+          <div id="media-drop" data-file-drop><span class="icon" data-icon="folder-open" aria-hidden="true"></span><span>拖入或粘贴音视频文件</span>
             <button class="btn" id="media-files" type="button" disabled>选择文件</button>
           </div>
           <ul id="media-list"></ul>
@@ -236,11 +237,11 @@
         </div>
         <p class="message" role="alert" id="media-error" hidden></p>
       </section>
-      <section class="ds-page" id="ocr" data-tool-icon="&#xE91B;" aria-labelledby="ocr-title" hidden>
+      <section class="ds-page" id="ocr" data-tool-icon="scan-text" aria-labelledby="ocr-title" hidden>
         <h1 id="ocr-title" tabindex="-1">图片文字识别</h1>
         <div class="actions ocr-actions">
-          <button class="btn btn-primary" id="ocr-paste" type="button" disabled><span class="icon" aria-hidden="true">&#xE77F;</span>粘贴图片</button>
-          <button class="btn" id="ocr-file" type="button" disabled><span class="icon" aria-hidden="true">&#xE8E5;</span>打开图片</button>
+          <button class="btn btn-primary" id="ocr-paste" type="button" disabled><span class="icon" data-icon="clipboard-paste" aria-hidden="true"></span>粘贴图片</button>
+          <button class="btn" id="ocr-file" type="button" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span>打开图片</button>
           <kbd>Ctrl + V</kbd>
         </div>
         <div class="workspace">
@@ -266,7 +267,7 @@
           <h2 id="ocr-model-heading">本地模型</h2>
           <div class="section-card model-card">
             <div class="model-row">
-              <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
               <div class="model-info">
                 <strong lang="en">PP-OCRv6 <span>·</span> Small</strong>
                 <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div>
@@ -277,11 +278,11 @@
           </div>
         </section>
       </section>
-      <section class="ds-page" id="removal" data-tool-icon="&#xE75C;" aria-labelledby="removal-title" hidden>
+      <section class="ds-page" id="removal" data-tool-icon="eraser" aria-labelledby="removal-title" hidden>
         <h1 id="removal-title" tabindex="-1">图片物体消除</h1>
         <div class="section-card removal-editor">
           <div class="removal-toolbar">
-            <button class="btn" id="removal-file" type="button" disabled><span class="icon" aria-hidden="true">&#xE8E5;</span> 打开图片</button>
+            <button class="btn" id="removal-file" type="button" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span> 打开图片</button>
             <div class="segmented-control" role="radiogroup" aria-label="选区工具" id="removal-modes">
               <label><input type="radio" name="removal-mode" value="person" checked disabled><span>点选人物</span></label>
               <label><input type="radio" name="removal-mode" value="brush" disabled><span>画笔补选</span></label>
@@ -314,7 +315,7 @@
           <h2 id="removal-model-heading">本地模型</h2>
           <div class="section-card model-card">
             <div class="model-row">
-              <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
               <div class="model-info">
                 <strong lang="en">LaMa <span>·</span> RTMDet-Ins S</strong>
                 <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div>
@@ -325,7 +326,7 @@
           </div>
         </section>
       </section>
-      <section class="ds-page" id="transfer" data-tool-icon="&#xE968;" aria-labelledby="transfer-title" hidden>
+      <section class="ds-page" id="transfer" data-tool-icon="share" aria-labelledby="transfer-title" hidden>
         <h1 id="transfer-title" tabindex="-1">局域网文件互传</h1>
         <section class="section-card transfer-card" aria-labelledby="transfer-connect-title">
           <div class="transfer-head">
@@ -359,7 +360,7 @@
           <section class="section-card transfer-card" aria-labelledby="transfer-send-title">
             <div class="transfer-head"><h2 id="transfer-send-title">共享文件</h2><span id="transfer-count"></span></div>
             <div id="transfer-drop" data-file-drop>
-              <span class="icon" aria-hidden="true">&#xE8E5;</span>
+              <span class="icon" data-icon="folder-open" aria-hidden="true"></span>
               <span>拖入或粘贴要共享的文件或截图</span>
               <button id="transfer-files" class="btn" type="button" disabled>选择文件</button>
             </div>

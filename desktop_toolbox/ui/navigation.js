@@ -22,7 +22,7 @@
     const icon = document.createElement("span");
     icon.className = "sidebar-icon icon";
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = page.dataset.toolIcon;
+    icon.dataset.icon = page.dataset.toolIcon;
     const label = document.createElement("span");
     label.className = "sidebar-label";
     label.textContent = heading.textContent;

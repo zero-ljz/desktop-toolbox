@@ -13,7 +13,12 @@ body { margin: 0; color: var(--fg); background: var(--bg); }
 main { max-width: 620px; padding: clamp(24px, 6vw, 48px) 18px; margin: auto; }
 header { margin-bottom: 24px; }
 .brand, #connection { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-.brand i { width: 14px; height: 14px; background: conic-gradient(transparent 25%, var(--accent) 0 75%, transparent 0) 0 0/8px 8px; }
+.brand .toolbox-mark {
+  width: 16px; height: 16px; color: var(--accent); background-color: currentColor;
+  -webkit-mask: url("toolbox.svg") center / contain no-repeat;
+  mask: url("toolbox.svg") center / contain no-repeat;
+  forced-color-adjust: preserve-parent-color;
+}
 h1 { margin: 12px 0 4px; font-size: clamp(27px, 6vw, 34px); letter-spacing: -.045em; }
 #connection { margin: 0; }
 #connection::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }

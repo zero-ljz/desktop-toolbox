@@ -96,7 +96,9 @@ uv run --locked python -m desktop_toolbox
 
 ## 更新界面组件
 
-侧栏从 `desktop_toolbox/ui/index.html` 的 `main.content` 读取工具列表。添加工具时，参照翻译页新增一个带唯一 ID 的 `section.ds-page`，用 `h1` 指定导航名称，用 `data-tool-icon` 指定图标。为标题设置 `tabindex="-1"`，切换工具时键盘焦点会移到标题。各工具可独立加载自己的交互脚本。
+侧栏从 `desktop_toolbox/ui/index.html` 的 `main.content` 读取工具列表。添加工具时，参照翻译页新增一个带唯一 ID 的 `section.ds-page`，用 `h1` 指定导航名称，用 `data-tool-icon` 指定 `desktop_toolbox/ui/icons.css` 中的图标名称，例如 `translate`。为标题设置 `tabindex="-1"`，切换工具时键盘焦点会移到标题。各工具可独立加载自己的交互脚本。
+
+界面图标取自微软的 Fluent UI System Icons（`@fluentui/svg-icons` 1.1.347，MIT 许可）。用到的 SVG 和许可证随应用保存在 `desktop_toolbox/ui/vendor/fluent-icons/`，桌面和局域网客户端均从本机加载图标。[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
 
 项目随附相邻 `desktop-ui-kit` 仓库生成的样式、输入控件、下拉框、侧栏和工具提示组件，来源版本为 `ec4ecfdaeb3a8721dd69c524ac1a31107fbeb38d`。更新组件库后，在本项目根目录执行以下命令即可同步。
 

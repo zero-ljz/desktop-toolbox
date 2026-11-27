@@ -14,7 +14,8 @@ from urllib.parse import quote, unquote
 
 ASSETS = Path(__file__).with_name("ui") / "transfer-client"
 CONTENT_TYPES = {"": ("index.html", "text/html"), "client.css": ("client.css", "text/css"),
-                 "client.js": ("client.js", "text/javascript"), "format.js": ("format.js", "text/javascript")}
+                 "client.js": ("client.js", "text/javascript"), "format.js": ("format.js", "text/javascript"),
+                 "toolbox.svg": ("../vendor/fluent-icons/toolbox.svg", "image/svg+xml")}
 CHUNK = 256 * 1024
 
 

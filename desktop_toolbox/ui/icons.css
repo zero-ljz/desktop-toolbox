@@ -1,0 +1,41 @@
+/* Microsoft Fluent UI System Icons · @fluentui/svg-icons 1.1.347 (MIT). */
+[data-icon="toolbox"] { --icon: url("vendor/fluent-icons/toolbox.svg"); }
+[data-icon="navigation"] { --icon: url("vendor/fluent-icons/navigation.svg"); }
+[data-icon="translate"] { --icon: url("vendor/fluent-icons/translate.svg"); }
+[data-icon="mic"] { --icon: url("vendor/fluent-icons/mic.svg"); }
+[data-icon="speaker-2"] { --icon: url("vendor/fluent-icons/speaker-2.svg"); }
+[data-icon="video-clip"] { --icon: url("vendor/fluent-icons/video-clip.svg"); }
+[data-icon="scan-text"] { --icon: url("vendor/fluent-icons/scan-text.svg"); }
+[data-icon="eraser"] { --icon: url("vendor/fluent-icons/eraser.svg"); }
+[data-icon="share"] { --icon: url("vendor/fluent-icons/share.svg"); }
+[data-icon="settings"] { --icon: url("vendor/fluent-icons/settings.svg"); }
+[data-icon="info"] { --icon: url("vendor/fluent-icons/info.svg"); }
+[data-icon="arrow-swap"] { --icon: url("vendor/fluent-icons/arrow-swap.svg"); }
+[data-icon="copy"] { --icon: url("vendor/fluent-icons/copy.svg"); }
+[data-icon="brain-circuit"] { --icon: url("vendor/fluent-icons/brain-circuit.svg"); }
+[data-icon="folder-open"] { --icon: url("vendor/fluent-icons/folder-open.svg"); }
+[data-icon="link"] { --icon: url("vendor/fluent-icons/link.svg"); }
+[data-icon="clipboard-paste"] { --icon: url("vendor/fluent-icons/clipboard-paste.svg"); }
+
+.icon { display: inline-grid; place-items: center; flex: none; font-size: 16px; }
+.sidebar-icon, .sidebar-toggle .icon, .toolbox-mark { font-size: 20px; }
+
+/* Desktop UI Kit creates the select and number controls at runtime. */
+.select-arrow, .number-spin { --icon: url("vendor/fluent-icons/chevron-down.svg"); }
+.number-clear { --icon: url("vendor/fluent-icons/dismiss.svg"); }
+.select-arrow > svg, .number-clear::after { display: none; }
+.select-arrow, .number-spin, .number-clear { font-size: 14px; }
+
+.icon::before, .select-arrow::before, .number-spin::before, .number-clear::before {
+  content: "";
+  display: block;
+  width: 1em;
+  height: 1em;
+  border: 0;
+  transform: none;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+  forced-color-adjust: preserve-parent-color;
+}
+.number-spin:not(.number-spin-down)::before { transform: rotate(180deg); }
