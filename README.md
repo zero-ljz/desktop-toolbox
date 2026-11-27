@@ -1,6 +1,6 @@
 # Desktop Toolbox
 
-Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、语音合成、音视频转换、图片批量压缩与转换、图片文字识别、图片物体消除、局域网文件与文本互传、系统资源监控、保持唤醒和磁盘空间分析。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，语音合成使用 Qwen3-TTS 1.7B CustomVoice，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa。
+Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、语音合成、音视频转换、图片批量压缩与转换、图片文字识别、图片物体消除、局域网文件与文本互传、网络工具、系统资源监控、保持唤醒和磁盘空间分析。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，语音合成使用 Qwen3-TTS 1.7B CustomVoice，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa。
 
 ## 启动
 
@@ -149,6 +149,16 @@ AppImage 不包含 glibc，兼容范围取决于构建系统。发布时应在�
 
 传输使用局域网 HTTP，适用于可信网络。扫码后无法连接时，请确认手机没有使用移动数据或访客网络，所选地址对应电脑连接的局域网，并检查 Windows 防火墙是否允许应用在专用网络中接收入站连接。
 
+## 网络工具
+
+侧栏的「网络工具」提供三个标签页。配对浏览器会显示实际执行测量的工具箱主机名。
+
+- **设备发现**按所选网卡汇总本机配置、ARP / IPv6 邻居缓存和 mDNS 公告。展开设备可查看地址、MAC 和已公告的服务，也可复制 IP、打开设备公告的 HTTP(S) 页面或直接开始诊断。最近发现时间记录工具箱读取到该设备信息的时间。
+- **网络诊断**接受域名、IPv4 和 IPv6。「路径查询」逐跳显示节点、响应时间和超时。「连接质量」在同一时间轴显示目标和同一出口网卡可用的网关。默认采样 60 秒，可选持续采样并随时停止。图表保留最近一分钟，平均延迟、丢包率、样本数和抖动按整次测量统计。抖动取相邻有效样本的往返延迟差绝对值的平均值，超时会中断这一对样本。Windows 的 Ping 显示小于 1 ms 时，曲线按 0.5 ms 估算。
+- **网卡与 DNS**显示网卡地址、前缀、网关和 DNS，可查询到指定 IP 的出口网卡和源地址。DNS 查询支持 A、AAAA 和 CNAME，可指定服务器对比返回值、耗时和 TTL。A 和 AAAA 同时列出系统地址解析结果，包含系统 hosts 和分域解析的影响。点击返回地址旁的「测连接」可诊断该地址。
+
+Linux 使用系统的 `ip`、`ping` 和 `traceroute` 命令（Debian / Ubuntu 对应 `iproute2`、`iputils-ping` 和 `traceroute`）。本机防火墙、设备休眠和网络对 ICMP 的限制均可能影响发现和探测结果。
+
 ## 系统资源监控
 
 打开侧栏的「系统资源监控」即可查看本机 CPU、内存和系统盘占用。页面每两秒采样，曲线保留最近一分钟的 CPU 和内存使用率。网络活动按相邻两次读数计算收发速率，同时显示接口累计流量与 TCP IPv4、IPv6 连接数。点击「暂停」可固定当前快照，离开页面会停止采样。
@@ -193,9 +203,9 @@ Windows 和 macOS 使用系统电源管理接口。Linux 从当前图形会话�
 
 界面图标取自微软的 Fluent UI System Icons（`@fluentui/svg-icons` 1.1.347，MIT 许可）。用到的 SVG 和许可证随应用保存在 `desktop_toolbox/ui/vendor/fluent-icons/`，桌面和局域网客户端均从本机加载图标。[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
 
-项目随附相邻 `desktop-ui-kit` 仓库生成的样式、输入控件、下拉框、侧栏和工具提示组件，来源版本为 `ec4ecfdaeb3a8721dd69c524ac1a31107fbeb38d`。更新组件库后，在本项目根目录执行以下命令即可同步。
+项目随附相邻 `desktop-ui-kit` 仓库生成的样式、输入控件、下拉框、Pivot 标签页、侧栏和工具提示组件，来源版本为 `ec4ecfdaeb3a8721dd69c524ac1a31107fbeb38d`。更新组件库后，在本项目根目录执行以下命令即可同步。
 
 ```powershell
 npm --prefix ..\desktop-ui-kit run build
-Copy-Item ..\desktop-ui-kit\dist\ui.css, ..\desktop-ui-kit\dist\inputs.browser.js, ..\desktop-ui-kit\dist\select.browser.js, ..\desktop-ui-kit\dist\sidebar.browser.js, ..\desktop-ui-kit\dist\tooltip.browser.js desktop_toolbox\ui\vendor\
+Copy-Item ..\desktop-ui-kit\dist\ui.css, ..\desktop-ui-kit\dist\inputs.browser.js, ..\desktop-ui-kit\dist\select.browser.js, ..\desktop-ui-kit\dist\pivot.browser.js, ..\desktop-ui-kit\dist\sidebar.browser.js, ..\desktop-ui-kit\dist\tooltip.browser.js desktop_toolbox\ui\vendor\
 ```

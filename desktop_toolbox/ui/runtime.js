@@ -118,7 +118,7 @@ function namespace(prefix) {
     get(_, name) { return (...params) => rpc(prefix + name, ...params); }
   });
 }
-for (const tool of ["awake", "ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
+for (const tool of ["network", "awake", "ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
   const methods = Object.create(null);
   if (["ocr", "removal", "images", "media", "speech", "transfer"].includes(tool)) {
     methods.import_files = (files, lang, keepAwake) => importFiles(tool, files, lang, keepAwake);

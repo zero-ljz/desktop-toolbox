@@ -8,6 +8,7 @@
 [data-icon="image-multiple"] { --icon: url("vendor/fluent-icons/image-multiple.svg"); }
 [data-icon="scan-text"] { --icon: url("vendor/fluent-icons/scan-text.svg"); }
 [data-icon="eraser"] { --icon: url("vendor/fluent-icons/eraser.svg"); }
+[data-icon="globe"] { --icon: url("vendor/fluent-icons/globe.svg"); }
 [data-icon="share"] { --icon: url("vendor/fluent-icons/share.svg"); }
 [data-icon="drink-coffee"] { --icon: url("vendor/fluent-icons/drink-coffee.svg"); }
 [data-icon="desktop-pulse"] { --icon: url("vendor/fluent-icons/desktop-pulse.svg"); }

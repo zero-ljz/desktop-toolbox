@@ -21,6 +21,8 @@ dependencies = [
     "starlette>=1.10,<2",
     "uvicorn>=0.35,<1",
     "jeepney>=0.8,<1 ; sys_platform == 'linux'",
+    "dnspython>=2.7,<3",
+    "zeroconf>=0.145,<1",
 ]
 
 [tool.uv]

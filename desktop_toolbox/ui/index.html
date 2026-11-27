@@ -12,6 +12,7 @@
   <script defer src="vendor/select.browser.js"></script>
   <script defer src="vendor/inputs.browser.js"></script>
   <script defer src="vendor/tooltip.browser.js"></script>
+  <script defer src="vendor/pivot.browser.js"></script>
   <script defer src="vendor/sidebar.browser.js"></script>
   <script defer src="navigation.js"></script>
   <script type="module" src="settings.js"></script>
@@ -27,6 +28,8 @@
   <script type="module" src="transfer.js"></script>
   <link rel="stylesheet" href="transfer.css">
   <script type="module" src="awake.js"></script>
+  <script type="module" src="network.js"></script>
+  <link rel="stylesheet" href="network.css">
   <script type="module" src="monitor.js"></script>
   <link rel="stylesheet" href="monitor.css">
   <script type="module" src="storage.js"></script>
@@ -469,6 +472,75 @@
           <p id="transfer-empty" class="transfer-caption">暂无传输记录</p>
           <ul id="transfer-jobs" class="transfer-list"></ul>
         </section>
+      </section>
+      <section class="ds-page" id="network" data-tool-icon="globe" aria-labelledby="network-title" hidden>
+        <header class="net-header">
+          <div><h1 id="network-title" tabindex="-1">网络工具</h1><p class="host-caption" data-browser-only>测试主机 · <span id="net-host" class="host-name"></span></p></div>
+          <button class="quiet" type="button" id="net-monitor">查看网络活动 ›</button>
+        </header>
+        <p id="net-error" class="message" role="alert" hidden></p>
+        <div class="pivot" id="net-pivot">
+          <div role="tablist" aria-label="网络工具">
+            <button type="button" role="tab" id="net-tab-devices" aria-controls="net-devices" aria-selected="true">设备发现</button>
+            <button type="button" role="tab" id="net-tab-diagnostics" aria-controls="net-diagnostics" tabindex="-1">网络诊断</button>
+            <button type="button" role="tab" id="net-tab-config" aria-controls="net-config" tabindex="-1">网卡与 DNS</button>
+          </div>
+          <div id="net-devices" class="net-stack" role="tabpanel" aria-labelledby="net-tab-devices">
+            <div class="section-card net-card">
+              <div class="net-row">
+                <div class="net-field"><label for="net-interface">发现网卡</label><div id="net-interface-picker"></div></div>
+                <button class="btn btn-primary" id="net-discover" type="button" disabled>发现设备</button>
+              </div>
+              <p class="net-caption" id="net-subnets"></p>
+            </div>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>发现的设备</h2><span id="net-device-status" class="net-muted" role="status"></span></div>
+              <div id="net-device-list"></div><p id="net-device-notes" class="net-caption" hidden></p>
+            </section>
+          </div>
+          <div id="net-diagnostics" class="net-stack" role="tabpanel" aria-labelledby="net-tab-diagnostics" hidden>
+            <form id="net-diag-form" class="section-card net-card">
+              <fieldset id="net-modes" class="segmented-control" aria-label="诊断方式">
+                <label><input type="radio" name="net-mode" value="trace" checked><span>路径查询</span></label>
+                <label><input type="radio" name="net-mode" value="quality"><span>连接质量</span></label>
+              </fieldset>
+              <div class="net-row">
+                <label class="net-field net-grow">诊断目标<input id="net-target" class="input-text" placeholder="域名、IPv4 或 IPv6" required maxlength="254" spellcheck="false"></label>
+                <div class="net-field" id="net-duration-field" hidden><label for="net-duration">采样时长</label><div id="net-duration-picker"></div></div>
+                <button class="btn btn-primary" id="net-start" disabled>开始查询</button><button class="btn" type="button" id="net-stop" hidden>停止</button>
+              </div>
+            </form>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2 id="net-result-title">路径结果</h2><span id="net-diag-status" class="net-muted" role="status"></span></div>
+              <p id="net-diag-detail" class="net-caption"></p>
+              <div id="net-trace-output" class="net-scroll" hidden><table><thead><tr><th>跳数</th><th>节点</th><th>往返延迟</th></tr></thead><tbody id="net-hops"></tbody></table></div>
+              <div id="net-quality-output" hidden>
+                <div class="net-legend"><span class="net-target-key">目标</span><span class="net-gateway-key" id="net-gateway-key">网关</span><span>× 未收到响应</span></div>
+                <canvas id="net-chart" role="img" aria-label="目标和网关往返延迟时间曲线"></canvas>
+                <div class="net-scroll"><table><thead><tr><th>测量对象</th><th>平均延迟</th><th>抖动</th><th>丢包率</th><th>样本</th></tr></thead><tbody id="net-stats"></tbody></table></div>
+              </div>
+            </section>
+          </div>
+          <div id="net-config" class="net-stack" role="tabpanel" aria-labelledby="net-tab-config" hidden>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>网卡概览</h2><button class="quiet" type="button" id="net-refresh">刷新网卡</button></div>
+              <div id="net-adapters"></div><p id="net-system-dns" class="net-caption"></p>
+            </section>
+            <form class="section-card net-card" id="net-route-form">
+              <h2>出口查询</h2><div class="net-row"><label class="net-field net-grow">目标 IP<input class="input-text" id="net-route-ip" placeholder="IPv4 或 IPv6" spellcheck="false" required></label><button class="btn">查询出口</button></div>
+              <p id="net-route-result" class="net-caption" role="status" hidden></p>
+            </form>
+            <form class="section-card net-card" id="net-dns-form">
+              <h2>DNS 查询</h2><div class="net-row">
+                <label class="net-field net-grow">域名<input class="input-text" id="net-domain" placeholder="example.com" maxlength="254" spellcheck="false" required></label>
+                <div class="net-field"><label for="net-record">记录类型</label><div id="net-record-picker"></div></div>
+                <label class="net-field net-grow">对比 DNS（可选）<input class="input-text" id="net-server" placeholder="DNS 服务器 IP" spellcheck="false"></label>
+                <button class="btn btn-primary">查询 DNS</button>
+              </div>
+              <p id="net-dns-status" class="net-caption" role="status" hidden></p><div id="net-dns-results" class="net-results"></div>
+            </form>
+          </div>
+        </div>
       </section>
       <section class="ds-page" id="monitor" data-tool-icon="desktop-pulse" aria-labelledby="monitor-title" hidden>
         <header class="monitor-header">

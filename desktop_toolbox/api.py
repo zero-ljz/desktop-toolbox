@@ -11,6 +11,7 @@ from .file_import import clipboard_files, single_file
 from .images import ImageConverter
 from .media import MediaTool
 from .media_runtime import FFmpegRuntime
+from .network import NetworkTool
 from .ocr import ImageTextTool
 from .removal import RemovalTool
 from .speech import SpeechTool
@@ -35,6 +36,7 @@ class ToolboxAPI(ModelTask):
         directory = model_dir
         super().__init__(directory, model.TRANSLATION)
         engine = FFmpegRuntime(directory.parent / "ffmpeg")
+        self.network = NetworkTool()
         self.awake = AwakeTool()
         self.speech = SpeechTool(directory, file_dialog, engine, self.awake)
         self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)
@@ -103,6 +105,7 @@ class ToolboxAPI(ModelTask):
         return self._start("loading", run, output="", elapsed=0)
 
     def _close(self):
+        self.network._close()
         self.awake._close()
         self.disk_analyzer._close()
         self.media._close()
