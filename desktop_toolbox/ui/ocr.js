@@ -1,3 +1,4 @@
+import { bindFileImport } from "./file-import.js";
 import { openTranslationWith } from "./translation.js";
 import { bindModelDownload } from "./model-card.js";
 
@@ -86,19 +87,7 @@ async function initialize() {
       message(error.message);
     }
   };
-  document.addEventListener("keydown", event => {
-    if (page.hidden || event.target === editor || event.isComposing || event.repeat) return;
-    if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "v") {
-      event.preventDefault();
-      paste();
-    }
-  });
-  // Let normal text paste edit the result. An image paste starts a new recognition.
-  editor.addEventListener("paste", event => {
-    if (page.hidden || !event.clipboardData?.files.length) return;
-    event.preventDefault();
-    paste();
-  });
+  bindFileImport(page, el("file"), paths => recognize(() => api.import_files(paths)));
   await refreshModel();
 }
 

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="vendor/ui.css">
   <link rel="stylesheet" href="app.css">
   <script defer src="vendor/select.browser.js"></script>
+  <script defer src="vendor/inputs.browser.js"></script>
   <script defer src="vendor/tooltip.browser.js"></script>
   <script defer src="vendor/sidebar.browser.js"></script>
   <script defer src="navigation.js"></script>
@@ -83,9 +84,10 @@
       </section>
       <section class="ds-page" id="speech" data-tool-icon="&#xE720;" aria-labelledby="speech-title" hidden>
         <h1 id="speech-title" tabindex="-1">语音转文字</h1>
-        <div class="section-card speech-input">
+        <div class="section-card speech-input" id="speech-drop" data-file-drop>
           <div class="speech-source">
             <h2>音频来源</h2>
+            <p class="import-hint">拖入或粘贴一个音视频文件即可转写。</p>
             <div class="speech-actions">
               <button id="speech-file" class="btn btn-primary" type="button" disabled><span class="icon" aria-hidden="true">&#xE8E5;</span> 选择文件转写</button>
               <button id="speech-mic" class="btn" type="button" disabled><span class="icon" aria-hidden="true">&#xE720;</span> <span id="speech-mic-label">开始录音</span></button>
@@ -142,12 +144,12 @@
         <h1 id="synthesis-title" tabindex="-1">语音合成</h1>
         <div class="section-card synthesis-editor">
           <label for="synthesis-text">文本内容</label>
-          <textarea id="synthesis-text" dir="auto" placeholder="输入或粘贴要合成语音的文本…"></textarea>
+          <textarea class="input-text" id="synthesis-text" dir="auto" placeholder="输入或粘贴要合成语音的文本…"></textarea>
           <div class="synthesis-options">
             <div><label for="synthesis-voice">音色</label><div id="synthesis-voice-picker"></div></div>
             <div><label for="synthesis-language">文本语言</label><div id="synthesis-language-picker"></div></div>
             <div class="synthesis-instruction"><label for="synthesis-instruction">语气说明（可选）</label>
-              <input id="synthesis-instruction" type="text" placeholder="例如：语速舒缓，像在讲故事">
+              <input class="input-text" id="synthesis-instruction" type="text" placeholder="例如：语速舒缓，像在讲故事">
             </div>
           </div>
         </div>
@@ -194,27 +196,27 @@
         </fieldset>
         <section class="section-card media-card" aria-labelledby="media-files-title">
           <div class="media-line"><h2 id="media-files-title">文件队列</h2><span class="media-muted" id="media-count"></span></div>
-          <div id="media-drop"><span class="icon" aria-hidden="true">&#xE8E5;</span><span>拖入音频或视频</span>
+          <div id="media-drop" data-file-drop><span class="icon" aria-hidden="true">&#xE8E5;</span><span>拖入或粘贴音视频文件</span>
             <button class="btn" id="media-files" type="button" disabled>选择文件</button>
           </div>
           <ul id="media-list"></ul>
           <p class="message" id="media-notice" role="status" hidden></p>
         </section>
-        <fieldset class="section-card media-card" id="media-settings" aria-label="导出设置">
+        <fieldset class="section-card media-card" id="media-settings" aria-label="导出设置" disabled>
           <div class="media-fields">
-            <label id="media-format-label">输出格式<select id="media-format"></select></label>
-            <label id="media-height-label" hidden>输出高度<select id="media-height">
-              <option value="0">保持原高度</option><option value="2160">最高 2160p</option><option value="1080" selected>最高 1080p</option>
-              <option value="720">最高 720p</option><option value="480">最高 480p</option></select></label>
-            <label id="media-size-label" hidden>每个文件的目标大小（MB）<input type="number" id="media-size" min="0.01" step="any" placeholder="留空按画质压缩"></label>
-            <label id="media-cut-label" hidden>截取方式<select id="media-cut">
-              <option value="exact">精确截取 · 转码</option><option value="fast">关键帧截取 · 直接复制</option></select></label>
+            <div id="media-format-field"><label for="media-format">输出格式</label></div>
+            <div id="media-height-field" hidden><label for="media-height">输出高度</label></div>
+            <div id="media-size-label" hidden><label for="media-size">每个文件的目标大小（MB）</label>
+              <span class="number-stepper"><input type="number" id="media-size" min="0.01" step="0.01" placeholder="留空按画质压缩"></span></div>
+            <div id="media-cut-field" hidden><label for="media-cut">截取方式</label></div>
           </div>
           <div class="media-fields" id="media-editor" hidden>
-            <label>当前设置的文件<select id="media-source"></select></label>
-            <label id="media-track-label" hidden>音轨<select id="media-track"></select></label>
-            <label id="media-start-label" hidden>开始（秒）<input id="media-start" type="number" min="0" step="any"></label>
-            <label id="media-end-label" hidden>结束（秒）<input id="media-end" type="number" min="0" step="any"></label>
+            <div id="media-source-field"><label for="media-source">当前设置的文件</label></div>
+            <div id="media-track-field" hidden><label for="media-track">音轨</label></div>
+            <div id="media-start-label" hidden><label for="media-start">开始（秒）</label>
+              <span class="number-stepper"><input id="media-start" type="number" min="0" step="0.001"></span></div>
+            <div id="media-end-label" hidden><label for="media-end">结束（秒）</label>
+              <span class="number-stepper"><input id="media-end" type="number" min="0" step="0.001"></span></div>
             <button type="button" class="btn" id="media-preview" hidden>预览片段开头</button>
           </div>
           <video id="media-player" controls playsinline hidden aria-label="片段预览"></video>
@@ -239,8 +241,8 @@
         <div class="workspace">
           <section class="pane" aria-labelledby="ocr-image-title">
             <div class="pane-head"><h2 id="ocr-image-title">图片预览</h2><button class="quiet" id="ocr-zoom" type="button" aria-pressed="false" hidden>放大预览</button></div>
-            <div class="ocr-preview" id="ocr-preview">
-              <p id="ocr-placeholder">粘贴截图，或打开 PNG、JPEG 图片。</p>
+            <div class="ocr-preview" id="ocr-preview" data-file-drop>
+              <p id="ocr-placeholder">粘贴截图，或拖入 PNG、JPEG 图片。</p>
               <img id="ocr-image" alt="待校对的图片" hidden>
             </div>
             <div class="pane-foot"><span id="ocr-name" dir="auto"></span></div>
@@ -285,8 +287,8 @@
               <output for="removal-brush">24 px</output>
             </label>
           </div>
-          <div class="removal-stage" id="removal-stage">
-            <p id="removal-placeholder">打开 PNG 或 JPEG 图片，点选人物或涂抹要消除的物体。</p>
+          <div class="removal-stage" id="removal-stage" data-file-drop>
+            <p id="removal-placeholder">拖入 PNG、JPEG 图片或粘贴截图，再点选人物或涂抹要消除的物体。</p>
             <img id="removal-image" alt="正在编辑的图片" draggable="false" hidden>
             <canvas id="removal-mask" aria-label="在图片上点选人物或涂抹选区" hidden></canvas>
             <span id="removal-cursor" aria-hidden="true" hidden></span>
@@ -329,7 +331,7 @@
             <p class="transfer-caption">将两台设备连入同一局域网，开启共享后即可扫码收发文件。</p>
             <div class="transfer-controls">
               <label for="transfer-network">本机地址</label>
-              <select id="transfer-network" disabled></select>
+              <div id="transfer-network-picker"></div>
               <button id="transfer-refresh" class="quiet" type="button" disabled>刷新地址</button>
               <button id="transfer-start" class="btn btn-primary" type="button" disabled>开启共享</button>
             </div>
@@ -351,9 +353,9 @@
         <div class="transfer-columns">
           <section class="section-card transfer-card" aria-labelledby="transfer-send-title">
             <div class="transfer-head"><h2 id="transfer-send-title">共享文件</h2><span id="transfer-count"></span></div>
-            <div id="transfer-drop">
+            <div id="transfer-drop" data-file-drop>
               <span class="icon" aria-hidden="true">&#xE8E5;</span>
-              <span>拖入要共享的文件</span>
+              <span>拖入或粘贴要共享的文件或截图</span>
               <button id="transfer-files" class="btn" type="button" disabled>选择文件</button>
             </div>
             <p id="transfer-drop-notice" role="status" class="transfer-caption" hidden></p>

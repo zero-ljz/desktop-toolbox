@@ -137,11 +137,42 @@ function pump() {
 }
 
 el("choose").onclick = () => el("picker").click();
-el("picker").onchange = () => {
-  for (const file of el("picker").files) enqueue(file);
-  el("picker").value = "";
+function addFiles(files) {
+  if (!online || !uploads) return;
+  for (const file of files) enqueue(file);
   pump();
+}
+el("picker").onchange = () => {
+  addFiles(el("picker").files);
+  el("picker").value = "";
 };
+const sendArea = el("send-area");
+for (const type of ["dragover", "drop"]) {
+  document.addEventListener(type, event => {
+    if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+  });
+}
+sendArea.ondragover = event => {
+  if (!event.dataTransfer.types.includes("Files")) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = online && uploads ? "copy" : "none";
+  sendArea.classList.toggle("dragging", online && uploads);
+};
+sendArea.ondragleave = event => {
+  if (!sendArea.contains(event.relatedTarget)) sendArea.classList.remove("dragging");
+};
+sendArea.ondrop = event => {
+  sendArea.classList.remove("dragging");
+  const files = Array.from(event.dataTransfer.items)
+    .filter(item => item.kind === "file" && !item.webkitGetAsEntry?.()?.isDirectory)
+    .map(item => item.getAsFile()).filter(Boolean);
+  addFiles(files);
+};
+document.addEventListener("paste", event => {
+  if (!event.clipboardData?.files.length) return;
+  event.preventDefault();
+  addFiles(event.clipboardData.files);
+});
 el("refresh").onclick = refresh;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) clearTimeout(timer);

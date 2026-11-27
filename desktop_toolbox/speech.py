@@ -5,6 +5,7 @@ from tempfile import NamedTemporaryFile
 import webview
 
 from . import model
+from .file_import import clipboard_files, single_file
 from .task import ModelTask
 from .transcription import speech_worker
 
@@ -52,7 +53,11 @@ class SpeechTool(ModelTask):
     def open_file(self, language):
         files = self._dialog(webview.FileDialog.OPEN, file_types=(MEDIA_FILTER, "所有文件 (*.*)"))
         if files:
-            self._begin(Path(files[0]), language)
+            self.import_files(files, language)
+
+    def import_files(self, paths, language):
+        path = single_file(clipboard_files() if paths is None else paths)
+        self._begin(path, language)
 
     def record(self, language):
         self._begin(None, language)

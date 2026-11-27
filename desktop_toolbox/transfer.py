@@ -3,12 +3,15 @@ import secrets
 import socket
 import stat
 import threading
+from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import segno
 import webview
+from PIL import Image
 
+from .file_import import clipboard_content
 from .transfer_http import ShareServer, TransferError, disconnect
 
 
@@ -99,7 +102,7 @@ class TransferTool:
     def _add_files(self, paths):
         skipped = 0
         with self._lock:
-            known = {item["path"] for item in self._files.values()}
+            known = {item.get("path") for item in self._files.values()}
             for raw in paths:
                 if not raw:
                     skipped += 1
@@ -115,12 +118,24 @@ class TransferTool:
                     continue
                 if path not in known:
                     key = secrets.token_urlsafe(12)
-                    self._files[key] = {"path": path, "stat": info}
+                    self._files[key] = {"path": path, "stat": info, "name": path.name, "size": info.st_size}
                     known.add(path)
             self._drop_notice = f"已跳过 {skipped} 个文件夹或无法读取的项目。" if skipped else ""
 
-    def _drop(self, event):
-        self._add_files(item.get("pywebviewFullPath") for item in event["dataTransfer"]["files"])
+    def import_files(self, paths):
+        source = clipboard_content() if paths is None else paths
+        if isinstance(source, Image.Image):
+            with source, BytesIO() as buffer:
+                source.save(buffer, "PNG")
+                data = buffer.getvalue()
+            with self._lock:
+                key = secrets.token_urlsafe(12)
+                self._files[key] = {"data": data, "name": "剪贴板图片.png", "size": len(data)}
+                self._drop_notice = ""
+        elif isinstance(source, (list, tuple)) and source:
+            self._add_files(source)
+        else:
+            raise ValueError("请先复制文件或截图。")
 
     def remove(self, key):
         with self._lock:
@@ -163,7 +178,7 @@ class TransferTool:
     def _manifest(self):
         with self._lock:
             return {"uploads": self._uploads, "files": [
-                {"id": key, "name": item["path"].name, "size": item["stat"].st_size}
+                {"id": key, "name": item["name"], "size": item["size"]}
                 for key, item in self._files.items()
             ]}
 
@@ -172,6 +187,8 @@ class TransferTool:
             item = self._files.get(key)
             if not item:
                 raise TransferError(404, "文件已撤下，请刷新列表。")
+            if "data" in item:
+                return BytesIO(item["data"]), item["name"], item["size"]
             try:
                 source = item["path"].open("rb")
             except OSError as exc:

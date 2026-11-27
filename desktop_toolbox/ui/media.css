@@ -16,10 +16,8 @@
 #media-list li[data-state="failed"] small:last-of-type { color: var(--ds-danger); }
 .media-fields { align-items: end; flex-wrap: wrap; }
 .media-fields + .media-fields { margin-top: 12px; }
-.media-fields label { display: grid; gap: 5px; min-width: 0; max-width: 100%; font-size: 13px; }
-.media-fields select, .media-fields input { box-sizing: border-box; max-width: 100%; min-height: 32px; padding: 4px 8px; font: inherit; color: var(--ds-text-primary); background: var(--ds-bg-elevated); border: 1px solid var(--ds-border-hover); border-radius: 5px; }
-#media-start, #media-end { width: 92px; }
-#media-source { max-width: min(220px, 100%); }
+.media-fields > div { display: grid; gap: 5px; min-width: 0; max-width: 100%; font-size: 13px; }
+#media-source-field { max-width: min(220px, 100%); }
 #media-player { display: block; width: 100%; max-height: 230px; margin-top: 10px; background: black; border-radius: 5px; }
 .media-folder { border-top: 1px solid var(--ds-border); padding-top: 9px; flex-wrap: wrap; overflow-wrap: anywhere; }
 #media-notice { white-space: pre-line; }

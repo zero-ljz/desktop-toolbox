@@ -1,4 +1,6 @@
+import json
 import sys
+from functools import partial
 from pathlib import Path
 
 
@@ -22,8 +24,15 @@ def main(model_dir=None):
     def bind_file_drop():
         from webview.dom import DOMEventHandler
 
-        window.dom.get_element("#transfer-drop").on("drop", DOMEventHandler(api.transfer._drop, prevent_default=True))
-        window.dom.get_element("#media-drop").on("drop", DOMEventHandler(api.media._drop, prevent_default=True))
+        def deliver(zone_id, event):
+            # Only the native drop callback gets filesystem paths from WebView.
+            paths = [file.get("pywebviewFullPath") for file in event["dataTransfer"]["files"]]
+            if paths:
+                window.run_js(f"document.getElementById({json.dumps(zone_id)}).dispatchEvent("
+                              f"new CustomEvent('toolbox-files', {{detail: {json.dumps(paths)}}}))")
+
+        for zone in window.dom.get_elements("[data-file-drop]"):
+            zone.on("drop", DOMEventHandler(partial(deliver, zone.id), prevent_default=True))
 
     window.events.closing += api._close
     window.events.loaded += bind_file_drop

@@ -1,7 +1,11 @@
+import { bindFileImport } from "./file-import.js";
 import { formatBytes } from "./transfer-client/format.js";
 
 const el = id => document.getElementById("transfer-" + id);
 const page = document.getElementById("transfer");
+const networkPicker = DesktopUIKit.createSelect({ id: "transfer-network" });
+networkPicker.trigger.disabled = true;
+el("network-picker").replaceWith(networkPicker);
 let api, state, busy = false, revision = 0, timer;
 
 function message(text = "") {
@@ -11,8 +15,9 @@ function message(text = "") {
 
 function controls() {
   for (const id of ["files", "uploads", "choose", "open", "refresh", "stop"]) el(id).disabled = busy || !state;
-  el("network").disabled = busy || !el("network").value;
-  el("start").disabled = busy || !state || !el("network").value;
+  networkPicker.trigger.disabled = busy || !networkPicker.getValue();
+  if (networkPicker.trigger.disabled) networkPicker.close();
+  el("start").disabled = !state || networkPicker.trigger.disabled;
   el("clear").disabled = busy || !state?.jobs.some(job => job.state !== "active");
 }
 
@@ -121,25 +126,26 @@ async function act(action) {
 }
 
 async function networks() {
-  const select = el("network");
-  const previous = select.value;
+  const previous = networkPicker.getValue();
   const addresses = await api.networks();
-  select.replaceChildren(...addresses.map(ip => new Option(ip, ip)));
-  if (addresses.includes(previous)) select.value = previous;
-  if (!addresses.length) select.add(new Option("未找到局域网地址", ""));
+  const options = addresses.map(ip => ({ value: ip, label: ip }));
+  if (!options.length) options.push({ value: "", label: "未找到局域网地址" });
+  networkPicker.setOptions(options, addresses.includes(previous) ? previous : options[0].value);
   controls();
 }
 
 function initialize() {
   api = window.pywebview.api.transfer;
   const visit = () => {
-    if (page.hidden) clearTimeout(timer);
-    else if (!el("network").value) act(networks);
+    if (page.hidden) {
+      clearTimeout(timer);
+      networkPicker.close();
+    } else if (!networkPicker.getValue()) act(networks);
     else refresh();
   };
   new MutationObserver(visit).observe(page, { attributes: true, attributeFilter: ["hidden"] });
   el("refresh").onclick = () => act(networks);
-  el("start").onclick = () => act(() => api.start(el("network").value));
+  el("start").onclick = () => act(() => api.start(networkPicker.getValue()));
   el("stop").onclick = () => act(() => api.stop());
   el("files").onclick = () => act(() => api.choose_files());
   el("uploads").onchange = () => act(() => api.set_uploads(el("uploads").checked));
@@ -156,21 +162,7 @@ function initialize() {
       message("已选中链接，按 Ctrl + C 复制。");
     }
   };
-  const drop = el("drop");
-  for (const type of ["dragover", "drop"]) {
-    window.addEventListener(type, event => {
-      if (!page.hidden) event.preventDefault();
-    });
-  }
-  drop.ondragover = event => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
-    drop.classList.add("dragging");
-  };
-  drop.ondragleave = event => {
-    if (!drop.contains(event.relatedTarget)) drop.classList.remove("dragging");
-  };
-  drop.ondrop = () => drop.classList.remove("dragging");
+  bindFileImport(page, el("files"), paths => act(() => api.import_files(paths)));
   visit();
 }
 

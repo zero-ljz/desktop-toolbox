@@ -12,6 +12,8 @@ uv run --locked python -m desktop_toolbox
 
 在侧栏底部打开「设置」可选择跟随系统、浅色或深色主题。默认跟随系统主题，手动选择会在下次启动时恢复。
 
+语音转文字和音视频转换器支持从文件管理器拖入或复制音视频文件。图片文字识别和图片物体消除支持拖入或复制单张 PNG、JPEG，也可直接粘贴截图。在对应工具页面按 `Ctrl + V`（macOS 为 `⌘ + V`）粘贴。局域网互传的「共享文件」区域和对端网页的「发送到电脑」区域都支持拖入文件、粘贴文件和粘贴截图。
+
 ## Windows x64 便携版
 
 将发布的 `.7z` 完整解压到可写目录，双击 `DesktopToolbox.exe`。便携版内含 Python 和推理运行库，使用系统的 Microsoft Edge WebView2 Runtime。各工具的模型均可在对应页面按需下载。模型保存在 EXE 旁的 `data\models\`，主题设置保存在 `data\theme.txt`。迁移时复制整个目录即可。
@@ -95,9 +97,9 @@ uv run --locked python -m desktop_toolbox
 
 侧栏从 `desktop_toolbox/ui/index.html` 的 `main.content` 读取工具列表。添加工具时，参照翻译页新增一个带唯一 ID 的 `section.ds-page`，用 `h1` 指定导航名称，用 `data-tool-icon` 指定图标。为标题设置 `tabindex="-1"`，切换工具时键盘焦点会移到标题。各工具可独立加载自己的交互脚本。
 
-项目随附相邻 `desktop-ui-kit` 仓库生成的样式、下拉框、侧栏和工具提示组件，来源版本为 `ec4ecfdaeb3a8721dd69c524ac1a31107fbeb38d`。更新组件库后，在本项目根目录执行以下命令即可同步。
+项目随附相邻 `desktop-ui-kit` 仓库生成的样式、输入控件、下拉框、侧栏和工具提示组件，来源版本为 `ec4ecfdaeb3a8721dd69c524ac1a31107fbeb38d`。更新组件库后，在本项目根目录执行以下命令即可同步。
 
 ```powershell
 npm --prefix ..\desktop-ui-kit run build
-Copy-Item ..\desktop-ui-kit\dist\ui.css, ..\desktop-ui-kit\dist\select.browser.js, ..\desktop-ui-kit\dist\sidebar.browser.js, ..\desktop-ui-kit\dist\tooltip.browser.js desktop_toolbox\ui\vendor\
+Copy-Item ..\desktop-ui-kit\dist\ui.css, ..\desktop-ui-kit\dist\inputs.browser.js, ..\desktop-ui-kit\dist\select.browser.js, ..\desktop-ui-kit\dist\sidebar.browser.js, ..\desktop-ui-kit\dist\tooltip.browser.js desktop_toolbox\ui\vendor\
 ```

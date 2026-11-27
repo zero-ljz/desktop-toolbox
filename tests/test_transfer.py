@@ -8,6 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import quote, urlsplit
 
+from PIL import Image
+
 from desktop_toolbox.transfer import TransferTool
 
 
@@ -48,6 +50,21 @@ class TransferTests(unittest.TestCase):
         conn.request("POST", self.url.path + "upload", b"partial", {"Content-Length": "999999", "X-File-Name": "test"})
         self.wait_until(lambda: any(j["bytes"] == 7 for j in self.tool.status()["jobs"]))
         return conn
+
+    def test_clipboard_image_and_files_share_the_same_list(self):
+        with patch("desktop_toolbox.transfer.clipboard_content", return_value=Image.new("RGB", (5, 7))):
+            self.tool.import_files(None)
+        self.file.write_bytes(b"document")
+        with patch("desktop_toolbox.transfer.clipboard_content", return_value=[str(self.file)]):
+            self.tool.import_files(None)
+        self.tool.import_files([str(self.file)])
+        image, document = self.tool.status()["files"]
+        code, data = self.request("GET", "download/" + image["id"])
+        self.assertEqual((code, len(data)), (200, image["size"]))
+        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.tool.remove(image["id"])
+        self.assertEqual(self.request("GET", "download/" + image["id"])[0], 404)
+        self.assertEqual(self.request("GET", "download/" + document["id"]), (200, b"document"))
 
     def test_download_lifecycle(self):
         payload = b"example" * 100000

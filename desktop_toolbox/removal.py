@@ -9,6 +9,7 @@ import webview
 from PIL import Image, ImageFilter, ImageOps
 
 from . import model
+from .file_import import input_image
 from .task import ModelTask
 
 
@@ -120,18 +121,18 @@ class RemovalTool(ModelTask):
             raise ValueError("图片已更换，请重新选择。")
 
     def open_file(self):
-        with self._edit_lock:
-            files = self._dialog(webview.FileDialog.OPEN, file_types=("图片 (*.png;*.jpg;*.jpeg)",))
-            if not files:
-                return None
-            path = Path(files[0])
+        files = self._dialog(webview.FileDialog.OPEN, file_types=("图片 (*.png;*.jpg;*.jpeg)",))
+        if files:
+            return self.import_files(files)
+
+    def import_files(self, paths):
+        with self._edit_lock, input_image(paths) as (source, name):
             try:
-                with Image.open(path, formats=("JPEG", "PNG")) as source:
-                    oriented = ImageOps.exif_transpose(source)
-                    image = oriented.convert("RGBA" if oriented.has_transparency_data else "RGB")
-            except (OSError, Image.DecompressionBombError) as exc:
-                raise ValueError("无法打开图片，请选择完整的 PNG 或 JPEG 文件。") from exc
-            return self._show(image, path.name, None, 0)
+                oriented = ImageOps.exif_transpose(source)
+                image = oriented.convert("RGBA" if oriented.has_transparency_data else "RGB")
+            except OSError as exc:
+                raise ValueError("图片解码失败，请检查文件是否完整。") from exc
+            return self._show(image, name, None, 0)
 
     def select_person(self, version, x, y):
         with self._edit_lock:

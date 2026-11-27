@@ -1,3 +1,4 @@
+import { bindFileImport } from "./file-import.js";
 import { formatBytes } from "./transfer-client/format.js";
 import { downloadingFFmpeg, renderFFmpegCard } from "./ffmpeg-card.js";
 
@@ -11,6 +12,29 @@ const runLabels = { convert: "开始转换", compress: "开始压缩", extract: 
 const states = { ready: "待处理", queued: "排队中", active: "处理中", done: "已完成", cancelled: "已取消", failed: "失败" };
 const settings = new Map();
 let api, state, timer, generation = 0, busy = "", mode = "convert";
+
+function picker(id, config) {
+  const select = DesktopUIKit.createSelect({ id: "media-" + id, ...config });
+  el(id + "-field").append(select);
+  return select;
+}
+
+const formatPicker = picker("format", { onChange: hints });
+const heightPicker = picker("height", {
+  options: [0, 2160, 1080, 720, 480].map(value => ({ value, label: value ? "最高 " + value + "p" : "保持原高度" })),
+  value: 1080
+});
+const cutPicker = picker("cut", {
+  options: [{ value: "exact", label: "精确截取 · 转码" }, { value: "fast", label: "关键帧截取 · 直接复制" }],
+  onChange: hints
+});
+const sourcePicker = picker("source", { onChange: editSource });
+const trackPicker = picker("track", {
+  onChange: value => { settings.get(sourcePicker.getValue()).track = value; }
+});
+DesktopUIKit.bindNumberStepper(el("size"));
+const startStepper = DesktopUIKit.bindNumberStepper(el("start"));
+const endStepper = DesktopUIKit.bindNumberStepper(el("end"));
 
 function message(id, text = "") {
   el(id).textContent = text;
@@ -29,25 +53,27 @@ function clearPreview() {
 
 function editSource() {
   clearPreview();
-  const file = state?.items.find(item => item.id === el("source").value);
+  const file = state?.items.find(item => item.id === sourcePicker.getValue());
   if (!file) return;
   const values = settings.get(file.id);
   const tracks = file.audio.map((track, n) => {
     const tags = track.tags || {};
     const label = ["音轨 " + (n + 1), tags.title, tags.language, track.codec_name.toUpperCase(),
       track.channels && track.channels + " 声道"].filter(Boolean).join(" · ");
-    return new Option(label, track.index);
+    return { label, value: track.index };
   });
-  el("track").replaceChildren(...tracks);
-  if (!tracks.length) el("track").add(new Option("文件无音轨", ""));
-  else el("track").value = values.track;
+  trackPicker.setOptions(tracks.length ? tracks : [{ label: "文件无音轨", value: null }], values.track);
+  trackPicker.trigger.disabled = !tracks.length;
   el("start").value = values.start;
   el("end").value = values.end;
+  startStepper.refresh();
+  endStepper.refresh();
 }
 
 function controls() {
   const locked = Boolean(busy || !state?.engine.ready || state.running || state.loading);
   el("settings").disabled = locked;
+  if (locked) page.querySelector(".custom-select.open")?.close();
   el("files").disabled = locked;
   el("modes").disabled = locked;
   el("run").disabled = locked || !state?.items.length;
@@ -63,12 +89,12 @@ function controls() {
 }
 
 function hints() {
-  const audioOnly = ["mp3", "wav", "m4a", "flac"].includes(el("format").value);
+  const audioOnly = ["mp3", "wav", "m4a", "flac"].includes(formatPicker.getValue());
   const hints = {
     convert: audioOnly ? "导出默认音轨，兼容时直接复制。" : "导出主视频和全部音轨。符合目标格式的轨道直接复制。",
     compress: "导出 MP4。填写目标大小后使用两遍编码，实际大小随内容略有变化。",
     extract: "可为每个文件分别选择音轨。「保留原编码」直接复制所选音轨。",
-    clip: el("cut").value === "fast" ? "快速导出 MKV（纯音频为 MKA）。起点可能提前到上一个关键帧。"
+    clip: cutPicker.getValue() === "fast" ? "快速导出 MKV（纯音频为 MKA）。起点可能提前到上一个关键帧。"
       : "精确导出 MP4（纯音频为 M4A）。预览从所选起点开始，最长 8 秒。"
   };
   el("hint").textContent = hints[mode];
@@ -77,11 +103,11 @@ function hints() {
 function showMode() {
   mode = page.querySelector("input[name=media-mode]:checked").value;
   const choices = formats[mode] || [];
-  el("format").replaceChildren(...choices.map(f => new Option(f === "copy" ? "保留原编码" : f.toUpperCase(), f)));
-  el("format-label").hidden = !choices.length;
-  el("height-label").hidden = el("size-label").hidden = mode !== "compress";
-  el("cut-label").hidden = el("start-label").hidden = el("end-label").hidden = el("preview").hidden = mode !== "clip";
-  el("track-label").hidden = mode !== "extract";
+  formatPicker.setOptions(choices.map(value => ({ value, label: value === "copy" ? "保留原编码" : value.toUpperCase() })));
+  el("format-field").hidden = !choices.length;
+  el("height-field").hidden = el("size-label").hidden = mode !== "compress";
+  el("cut-field").hidden = el("start-label").hidden = el("end-label").hidden = el("preview").hidden = mode !== "clip";
+  el("track-field").hidden = mode !== "extract";
   el("editor").hidden = !state?.items.length || !["clip", "extract"].includes(mode);
   el("run").textContent = runLabels[mode];
   editSource();
@@ -117,6 +143,7 @@ function addRow(file) {
 }
 
 function render(next) {
+  const previousFiles = state?.items || [];
   state = next;
   const files = state.items;
   const rows = new Map([...el("list").children].map(row => [row.dataset.id, row]));
@@ -139,11 +166,10 @@ function render(next) {
     row.remove();
     settings.delete(key);
   }
-  const source = el("source");
-  if (files.length !== source.options.length || files.some((file, i) => file.id !== source.options[i].value)) {
-    const previous = source.value;
-    source.replaceChildren(...files.map(file => new Option(file.name, file.id)));
-    if (settings.has(previous)) source.value = previous;
+  if (files.length !== previousFiles.length || files.some((file, i) => file.id !== previousFiles[i].id)) {
+    const previous = sourcePicker.getValue();
+    const options = files.map(file => ({ value: file.id, label: file.name }));
+    sourcePicker.setOptions(options, settings.has(previous) ? previous : undefined);
     editSource();
   }
   el("editor").hidden = !files.length || !["extract", "clip"].includes(mode);
@@ -190,12 +216,9 @@ function initialize() {
   el("download").onclick = () => act("正在处理下载…", () =>
     downloadingFFmpeg(state.engine.stage) ? api.pause_download() : api.download_engine());
   el("modes").onchange = showMode;
-  el("format").onchange = el("cut").onchange = hints;
-  el("source").onchange = editSource;
-  el("track").onchange = () => { settings.get(el("source").value).track = Number(el("track").value); };
   for (const field of ["start", "end"]) {
     el(field).oninput = () => {
-      settings.get(el("source").value)[field] = el(field).value;
+      settings.get(sourcePicker.getValue())[field] = el(field).value;
       clearPreview();
     };
   }
@@ -208,9 +231,9 @@ function initialize() {
     act("正在处理…", () => button.dataset.action === "remove" ? api.remove(id) : api.open_output(id));
   };
   el("preview").onclick = () => act("正在生成预览…", async () => {
-    const id = el("source").value;
+    const id = sourcePicker.getValue();
     const url = await api.preview(id, settings.get(id));
-    if (page.hidden || id !== el("source").value) return;
+    if (page.hidden || id !== sourcePicker.getValue()) return;
     const player = el("player");
     player.src = url;
     player.hidden = false;
@@ -223,24 +246,15 @@ function initialize() {
   el("run").onclick = () => act("正在提交…", async () => {
     clearPreview();
     const size = el("size").value;
-    await api.start({ mode, format: el("format").value, height: Number(el("height").value),
-      size: size === "" ? null : Number(size), cut: el("cut").value }, Object.fromEntries(settings));
+    await api.start({ mode, format: formatPicker.getValue(), height: heightPicker.getValue(),
+      size: size === "" ? null : Number(size), cut: cutPicker.getValue() }, Object.fromEntries(settings));
   });
   el("stop").onclick = () => act("正在取消…", () => api.cancel());
-  const drop = el("drop");
-  for (const type of ["dragover", "drop"]) {
-    window.addEventListener(type, event => { if (!page.hidden) event.preventDefault(); });
-  }
-  drop.ondragover = event => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = el("files").disabled ? "none" : "copy";
-    drop.classList.toggle("dragging", !el("files").disabled);
-  };
-  drop.ondragleave = event => { if (!drop.contains(event.relatedTarget)) drop.classList.remove("dragging"); };
-  drop.ondrop = () => drop.classList.remove("dragging");
+  bindFileImport(page, el("files"), paths => act("正在读取文件…", () => api.import_files(paths)));
   new MutationObserver(() => {
     if (page.hidden) {
       clearTimeout(timer);
+      page.querySelector(".custom-select.open")?.close();
       clearPreview();
     } else refresh();
   }).observe(page, { attributes: true, attributeFilter: ["hidden"] });

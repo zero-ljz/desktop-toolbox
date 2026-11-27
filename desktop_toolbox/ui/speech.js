@@ -1,3 +1,4 @@
+import { bindFileImport } from "./file-import.js";
 import { downloadStages, renderModelCard } from "./model-card.js";
 import { downloadingFFmpeg, renderFFmpegCard } from "./ffmpeg-card.js";
 
@@ -128,6 +129,7 @@ async function initialize() {
     downloadingFFmpeg(state.engine.stage) ? api.pause_download() : api.download_engine());
   el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel() : api.download());
   el("file").onclick = () => invoke(() => api.open_file(picker.getValue()));
+  bindFileImport(page, el("file"), paths => invoke(() => api.import_files(paths, picker.getValue())));
   el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue()));
   el("stop").onclick = () => invoke(() => api.cancel());
   el("copy").onclick = () => invoke(async () => {

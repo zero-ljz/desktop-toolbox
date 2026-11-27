@@ -1,11 +1,11 @@
 import base64
 import threading
 from io import BytesIO
-from pathlib import Path
 
 import webview
 
 from . import model
+from .file_import import input_image
 from .task import ModelTask
 
 
@@ -30,36 +30,15 @@ class ImageTextTool(ModelTask):
         self._require_models()
         files = self._dialog(webview.FileDialog.OPEN, file_types=("图片 (*.png;*.jpg;*.jpeg)",))
         if files:
-            return self._from_file(Path(files[0]))
+            return self.import_files(files)
 
     def paste(self):
+        return self.import_files(None)
+
+    def import_files(self, paths):
         self._require_models()
-        from PIL import ImageGrab
-
-        try:
-            source = ImageGrab.grabclipboard()
-        except OSError as exc:
-            raise ValueError("无法读取剪贴板，请重新复制图片后再试。") from exc
-        if isinstance(source, list):
-            if len(source) != 1:
-                raise ValueError("请一次复制一张 PNG 或 JPEG 图片。")
-            return self._from_file(Path(source[0]))
-        if source is None:
-            raise ValueError("剪贴板中没有图片，请先截图或复制一张图片。")
-        with source:
-            return self._recognize(source, "剪贴板图片")
-
-    def _from_file(self, path):
-        from PIL import Image, UnidentifiedImageError
-
-        try:
-            source = Image.open(path, formats=("PNG", "JPEG"))
-        except UnidentifiedImageError as exc:
-            raise ValueError("无法识别图片格式，请选择完整的 PNG 或 JPEG 文件。") from exc
-        except OSError as exc:
-            raise ValueError("无法打开图片，请检查文件是否存在且可读取。") from exc
-        with source:
-            return self._recognize(source, path.name)
+        with input_image(paths) as (image, name):
+            return self._recognize(image, name)
 
     def _recognize(self, source, name):
         from PIL import Image, ImageOps

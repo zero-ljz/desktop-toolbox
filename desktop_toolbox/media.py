@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 
 import webview
 
+from .file_import import clipboard_files
 from .media_ffmpeg import clip_range, input_args, inspect_media, plan_export
 from .transfer import publish_file
 
@@ -79,11 +80,10 @@ class MediaTool:
         if paths:
             self._add_files(paths)
 
-    def _drop(self, event):
-        with self._lock:
-            if self._loading or self._worker or not self._engine.status()["ready"]:
-                return
-        self._add_files(file.get("pywebviewFullPath") for file in event["dataTransfer"]["files"])
+    def import_files(self, paths):
+        if not self._engine.status()["ready"]:
+            raise ValueError("请先下载 FFmpeg。")
+        self._add_files(clipboard_files() if paths is None else paths)
 
     def _add_files(self, paths):
         with self._lock:

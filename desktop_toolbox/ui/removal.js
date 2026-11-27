@@ -1,3 +1,4 @@
+import { bindFileImport } from "./file-import.js";
 import { bindModelDownload } from "./model-card.js";
 
 const page = document.getElementById("removal");
@@ -156,12 +157,14 @@ async function initialize() {
     ready = state.ready;
     controls();
   }, message);
-  el("file").onclick = () => work("正在打开图片…", async () => {
-    const result = await api.open_file();
+  const openImage = action => work("正在打开图片…", async () => {
+    const result = await action();
     if (!result) return;
     show(result);
     return "请点选人物，或用画笔涂抹物体。";
   });
+  el("file").onclick = () => openImage(() => api.open_file());
+  bindFileImport(page, el("file"), paths => openImage(() => api.import_files(paths)));
   el("modes").onchange = event => {
     mode = event.target.value;
     el("cursor").hidden = true;
