@@ -61,7 +61,10 @@ def build_appimage(bundle, output, tool, root, version):
     with tool.open("rb") as source:
         runtime.write_bytes(source.read(offset))
     env = dict(os.environ, ARCH="x86_64", VERSION=version, APPIMAGE_EXTRACT_AND_RUN="1")
-    subprocess.run([tool, "--runtime-file", runtime, appdir, output], env=env, check=True)
+    # appimagetool's GLib parser can reject non-ASCII absolute paths even with
+    # a UTF-8 locale. Keep its arguments relative to the staging directory.
+    subprocess.run([tool.resolve(), "--runtime-file", runtime.name, appdir.name, output.name],
+                   cwd=output.parent, env=env, check=True)
     output.chmod(0o755)
     # Validate the resulting runtime without needing FUSE on the build host.
     subprocess.run([output, "--appimage-version"], check=True)
