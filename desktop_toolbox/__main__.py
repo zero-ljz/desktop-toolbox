@@ -12,7 +12,7 @@ def main():
     api = ToolboxAPI()
     page = Path(__file__).with_name("ui") / "index.html"
     window = webview.create_window(
-        "桌面工具箱 · AI 翻译", str(page), js_api=api,
+        "桌面工具箱", str(page), js_api=api,
         width=1080, height=750, min_size=(650, 560),
     )
     window.events.closing += api._close

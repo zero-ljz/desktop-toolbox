@@ -166,6 +166,7 @@ async function initialize() {
     }
   };
   document.addEventListener("keydown", event => {
+    if (el("translation").hidden) return;
     if (event.ctrlKey && event.key === "Enter" && !event.repeat && !event.isComposing) {
       event.preventDefault();
       if (!translationStages.includes(state.stage)) translateButton.click();

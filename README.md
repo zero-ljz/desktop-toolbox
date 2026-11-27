@@ -26,9 +26,11 @@ uv run --locked python -m desktop_toolbox
 
 ## 更新界面组件
 
-项目随附相邻 `desktop-ui-kit` 仓库生成的样式和下拉框组件，来源版本为 `b7e5e756ed33c6dfb5d9003b9c4647211afcfe48`。更新组件库后，在本项目根目录执行以下命令即可同步。
+侧栏从 `desktop_toolbox/ui/index.html` 的 `main.content` 读取工具列表。添加工具时，参照翻译页新增一个带唯一 ID 的 `section.ds-page`，用 `h1` 指定导航名称，用 `data-tool-icon` 指定图标。为标题设置 `tabindex="-1"`，切换工具时键盘焦点会移到标题。各工具可独立加载自己的交互脚本。
+
+项目随附相邻 `desktop-ui-kit` 仓库生成的样式、下拉框、侧栏和工具提示组件，来源版本为 `b7e5e756ed33c6dfb5d9003b9c4647211afcfe48`。更新组件库后，在本项目根目录执行以下命令即可同步。
 
 ```powershell
 npm --prefix ..\desktop-ui-kit run build
-Copy-Item ..\desktop-ui-kit\dist\ui.css, ..\desktop-ui-kit\dist\select.browser.js desktop_toolbox\ui\vendor\
+Copy-Item ..\desktop-ui-kit\dist\ui.css, ..\desktop-ui-kit\dist\select.browser.js, ..\desktop-ui-kit\dist\sidebar.browser.js, ..\desktop-ui-kit\dist\tooltip.browser.js desktop_toolbox\ui\vendor\
 ```

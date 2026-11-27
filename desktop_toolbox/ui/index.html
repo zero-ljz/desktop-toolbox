@@ -4,51 +4,61 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>桌面工具箱 · AI 翻译</title>
+  <title>桌面工具箱</title>
   <link rel="stylesheet" href="vendor/ui.css">
   <link rel="stylesheet" href="app.css">
   <script defer src="vendor/select.browser.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="vendor/tooltip.browser.js"></script>
+  <script defer src="vendor/sidebar.browser.js"></script>
+  <script defer src="navigation.js"></script>
+  <script type="module" src="translation.js"></script>
 </head>
 <body class="ds-settings">
-  <header class="brand-bar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Desktop Toolbox</div>
-    <span class="privacy"><span class="icon" aria-hidden="true">&#xE72E;</span> 仅在本机处理文本</span>
-  </header>
-  <main class="ds-page">
-    <h1>AI 翻译</h1>
-    <div class="workspace">
-      <section class="pane" aria-labelledby="source-title">
-        <div class="pane-head"><label id="source-title" for="input">原文</label><div id="source-picker"></div></div>
-        <textarea id="input" spellcheck="false" dir="auto" placeholder="输入或粘贴要翻译的文本…" maxlength="6000"></textarea>
-        <div class="pane-foot"><span id="count">0 / 6000</span><button id="clear" type="button" class="quiet" disabled>清空</button></div>
-      </section>
-      <button id="swap" type="button" class="btn swap" aria-label="交换语言和文本" title="请选择具体的原文语言后交换" disabled><span class="icon" aria-hidden="true">&#xE8AB;</span></button>
-      <section class="pane result" aria-labelledby="target-title">
-        <div class="pane-head"><label id="target-title" for="output">译文</label><div id="target-picker"></div></div>
-        <textarea id="output" readonly dir="auto" placeholder="译文将显示在这里"></textarea>
-        <div class="pane-foot"><span id="translation-status" role="status"></span><button id="copy" type="button" class="quiet" disabled><span class="icon" aria-hidden="true">&#xE8C8;</span> 复制</button></div>
-      </section>
-    </div>
-    <div class="actions">
-      <button type="button" class="btn btn-primary" id="translate" disabled><span class="icon" aria-hidden="true">&#xE8C1;</span><span id="translate-label">翻译</span></button>
-      <kbd>Ctrl + Enter</kbd>
-    </div>
-    <p id="message" class="message" role="alert" hidden></p>
-    <section class="model-area" aria-labelledby="model-heading">
-      <h2 id="model-heading">本地模型</h2>
-      <div class="section-card model-card">
-        <div class="model-row">
-          <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
-          <div class="model-info">
-            <strong lang="en">Hy-MT2-1.8B <span>·</span> Q6_K</strong>
-            <div class="model-caption"><span id="model-dot"></span><span id="model-status" role="status">正在连接桌面应用…</span></div>
-          </div>
-          <button id="download" class="btn" type="button" disabled>下载模型</button>
-        </div>
-        <progress id="progress" class="progress-bar" aria-label="模型下载进度" hidden></progress>
+  <div class="app-container">
+    <nav class="sidebar" aria-label="工具导航">
+      <div class="sidebar-header">
+        <button class="sidebar-toggle" type="button" aria-label="收起导航"><span class="icon" aria-hidden="true">&#xE700;</span></button>
+        <span class="sidebar-title">桌面工具箱</span>
       </div>
-    </section>
-  </main>
+      <div class="sidebar-primary"></div>
+    </nav>
+    <main class="content">
+      <section class="ds-page" id="translation" data-tool-icon="&#xF2B7;" aria-labelledby="translation-title">
+        <h1 id="translation-title" tabindex="-1">AI 翻译</h1>
+        <div class="workspace">
+          <section class="pane" aria-labelledby="source-title">
+            <div class="pane-head"><label id="source-title" for="input">原文</label><div id="source-picker"></div></div>
+            <textarea id="input" spellcheck="false" dir="auto" placeholder="输入或粘贴要翻译的文本…" maxlength="6000"></textarea>
+            <div class="pane-foot"><span id="count">0 / 6000</span><button id="clear" type="button" class="quiet" disabled>清空</button></div>
+          </section>
+          <button id="swap" type="button" class="btn swap" aria-label="交换语言和文本" title="请选择具体的原文语言后交换" disabled><span class="icon" aria-hidden="true">&#xE8AB;</span></button>
+          <section class="pane result" aria-labelledby="target-title">
+            <div class="pane-head"><label id="target-title" for="output">译文</label><div id="target-picker"></div></div>
+            <textarea id="output" readonly dir="auto" placeholder="译文将显示在这里"></textarea>
+            <div class="pane-foot"><span id="translation-status" role="status"></span><button id="copy" type="button" class="quiet" disabled><span class="icon" aria-hidden="true">&#xE8C8;</span> 复制</button></div>
+          </section>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="translate" disabled><span class="icon" aria-hidden="true">&#xE8C1;</span><span id="translate-label">翻译</span></button>
+          <kbd>Ctrl + Enter</kbd>
+        </div>
+        <p id="message" class="message" role="alert" hidden></p>
+        <section class="model-area" aria-labelledby="model-heading">
+          <h2 id="model-heading">本地模型</h2>
+          <div class="section-card model-card">
+            <div class="model-row">
+              <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <div class="model-info">
+                <strong lang="en">Hy-MT2-1.8B <span>·</span> Q6_K</strong>
+                <div class="model-caption"><span id="model-dot"></span><span id="model-status" role="status">正在连接桌面应用…</span></div>
+              </div>
+              <button id="download" class="btn" type="button" disabled>下载模型</button>
+            </div>
+            <progress id="progress" class="progress-bar" aria-label="模型下载进度" hidden></progress>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
 </body>
 </html>
