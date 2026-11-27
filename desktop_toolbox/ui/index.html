@@ -14,6 +14,7 @@
   <script type="module" src="settings.js"></script>
   <script type="module" src="translation.js"></script>
   <script type="module" src="speech.js"></script>
+  <script type="module" src="synthesis.js"></script>
   <script type="module" src="ocr.js"></script>
   <script type="module" src="removal.js"></script>
   <script type="module" src="transfer.js"></script>
@@ -122,6 +123,42 @@
               <button id="speech-download" class="btn" type="button" disabled>下载模型</button>
             </div>
             <progress class="progress-bar" aria-label="语音模型下载进度" hidden></progress>
+          </div>
+        </section>
+      </section>
+      <section class="ds-page" id="synthesis" data-tool-icon="&#xE767;" aria-labelledby="synthesis-title" hidden>
+        <h1 id="synthesis-title" tabindex="-1">语音合成</h1>
+        <div class="section-card synthesis-editor">
+          <label for="synthesis-text">文本内容</label>
+          <textarea id="synthesis-text" dir="auto" placeholder="输入或粘贴要合成语音的文本…"></textarea>
+          <div class="synthesis-options">
+            <div><label for="synthesis-voice">音色</label><div id="synthesis-voice-picker"></div></div>
+            <div><label for="synthesis-language">文本语言</label><div id="synthesis-language-picker"></div></div>
+            <div class="synthesis-instruction"><label for="synthesis-instruction">语气说明（可选）</label>
+              <input id="synthesis-instruction" type="text" placeholder="例如：语速舒缓，像在讲故事">
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="synthesis-run" class="btn btn-primary" type="button" disabled>合成语音</button>
+          <button id="synthesis-stop" class="btn" type="button" hidden>停止合成</button>
+          <span class="speech-name" id="synthesis-status" role="status"></span>
+        </div>
+        <p id="synthesis-error" class="message" role="alert" hidden></p>
+        <section class="section-card speech-result" id="synthesis-result" aria-labelledby="synthesis-result-title" hidden>
+          <div class="speech-result-head"><h2 id="synthesis-result-title">合成结果</h2>
+            <button id="synthesis-export" class="quiet" type="button">导出 WAV</button></div>
+          <audio id="synthesis-player" controls preload="metadata" aria-label="试听合成语音"></audio>
+        </section>
+        <section class="model-area" aria-labelledby="synthesis-model-title">
+          <h2 id="synthesis-model-title">本地模型</h2>
+          <div class="section-card model-card">
+            <div class="model-row"><span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <div class="model-info"><strong lang="en">Qwen3-TTS 1.7B <span>·</span> CustomVoice</strong>
+                <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div></div>
+              <button id="synthesis-download" class="btn" type="button" disabled>下载模型</button>
+            </div>
+            <progress class="progress-bar" aria-label="语音合成模型下载进度" hidden></progress>
           </div>
         </section>
       </section>

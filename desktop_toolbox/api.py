@@ -1,5 +1,6 @@
 import logging
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from . import appearance, model
 from .ocr import ImageTextTool
 from .removal import RemovalTool
 from .speech import SpeechTool
+from .synthesis import SynthesisTool
 from .task import ModelTask
 from .transfer import TransferTool
 from .translation import LANGUAGES, MAX_CHARS, Translator
@@ -14,9 +16,13 @@ from .translation import LANGUAGES, MAX_CHARS, Translator
 
 class ToolboxAPI(ModelTask):
     def __init__(self, model_dir=None, on_theme_change=None, file_dialog=None):
-        directory = model_dir or Path(os.environ["LOCALAPPDATA"]) / "desktop-toolbox" / "models"
+        if model_dir is None:
+            base = Path.home() / "Library/Application Support" if sys.platform == "darwin" else Path(os.environ["LOCALAPPDATA"])
+            model_dir = base / "desktop-toolbox" / "models"
+        directory = model_dir
         super().__init__(directory, model.TRANSLATION)
         self.speech = SpeechTool(directory, file_dialog)
+        self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self.removal = RemovalTool(directory, file_dialog)
         self.transfer = TransferTool(directory.parent, file_dialog)
@@ -61,5 +67,6 @@ class ToolboxAPI(ModelTask):
         self.transfer.stop()
         self.cancel()
         self.speech.cancel()
+        self.synthesis.cancel()
         self.ocr.cancel()
         self.removal.cancel()

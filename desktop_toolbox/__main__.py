@@ -10,7 +10,8 @@ def main(model_dir=None):
     from .api import ToolboxAPI
     from .appearance import set_caption_theme
 
-    api = ToolboxAPI(model_dir=model_dir, on_theme_change=lambda theme: set_caption_theme(window, theme),
+    caption = (lambda theme: set_caption_theme(window, theme)) if sys.platform == "win32" else None
+    api = ToolboxAPI(model_dir=model_dir, on_theme_change=caption,
                      file_dialog=lambda *args, **kwargs: window.create_file_dialog(*args, **kwargs))
     page = Path(__file__).with_name("ui") / "index.html"
     window = webview.create_window(
@@ -25,8 +26,9 @@ def main(model_dir=None):
 
     window.events.closing += api._close
     window.events.loaded += bind_file_drop
-    window.events.shown += lambda: set_caption_theme(window, api.get_theme())
-    webview.start(gui="edgechromium")
+    if caption:
+        window.events.shown += lambda: caption(api.get_theme())
+    webview.start(gui="edgechromium" if sys.platform == "win32" else None)
 
 
 if __name__ == "__main__":

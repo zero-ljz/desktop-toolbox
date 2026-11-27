@@ -1,6 +1,6 @@
 export const downloadStages = ["connecting", "downloading", "verifying", "checking"];
 
-export function renderModelCard(card, state, size) {
+export function renderModelCard(card, state, size, backend = "CPU") {
   const { stage, ready, received } = state;
   const active = downloadStages.includes(stage);
   const percent = Math.floor(100 * Math.min(received, size) / size);
@@ -13,7 +13,7 @@ export function renderModelCard(card, state, size) {
     verifying: "下载完成，正在校验 SHA-256…",
     checking: "正在校验本地模型…"
   };
-  let status = ready ? "已就绪 · CPU 推理" : `首次使用需下载 ${amount(size)} ${suffix}`;
+  let status = ready ? `已就绪 · ${backend} 推理` : `首次使用需下载 ${amount(size)} ${suffix}`;
   if (!ready && received > 0) status = `已保留 ${percent}% · 可继续下载`;
   card.querySelector(".model-caption [role=status]").textContent = labels[stage] || status;
   card.querySelector(".model-caption > :first-child").classList.toggle("ready", ready);

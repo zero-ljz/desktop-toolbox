@@ -18,10 +18,13 @@ dependencies = [
 ]
 
 [tool.uv]
-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
 
 [tool.uv.sources]
-llama-cpp-python = { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl" }
+llama-cpp-python = { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl", marker = "sys_platform == 'win32'" }
 # The upstream source includes the engine only. Its PyPI wheel also embeds the ONNX weights.
 rapidocr = { url = "https://github.com/RapidAI/RapidOCR/archive/bd941dae09da793e76c6ba15c7aaf40f8424232a.tar.gz", subdirectory = "python" }
 

@@ -1,10 +1,10 @@
 # Desktop Toolbox
 
-Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、图片文字识别、图片物体消除和局域网文件互传。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa，均在本机 CPU 上运行。
+Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、语音合成、图片文字识别、图片物体消除和局域网文件互传。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，语音合成使用 Qwen3-TTS 1.7B CustomVoice，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa。
 
 ## 启动
 
-当前启动配置适用于 Windows x64，需要 Python 3.12、uv 和 Microsoft Edge WebView2 Runtime。安装 uv 后，在仓库中双击 `start.cmd`，也可在 PowerShell 运行以下命令。uv 按 `.python-version` 选择 Python，根据 `uv.lock` 安装依赖和预编译运行库。
+Windows x64 需要 uv 和 Microsoft Edge WebView2 Runtime。双击 `start.cmd`，也可在仓库目录运行以下命令。Apple Silicon Mac 使用同一条命令启动，需安装 uv 和 Xcode 命令行工具以编译翻译依赖。uv 按 `.python-version` 选择 Python 3.12，根据 `uv.lock` 安装依赖。
 
 ```powershell
 uv run --locked python -m desktop_toolbox
@@ -34,6 +34,14 @@ uv run --locked python -m desktop_toolbox
 4. 结果按时间戳分段显示。完成或停止后，可复制全文、导出 UTF-8 文本或 SRT 字幕。停止转写会保留已经显示的段落。长音频在本地分块处理。
 
 音频和转写结果在本机处理。麦克风录音使用临时文件，任务结束或取消时释放。转写结果保留到下次转写或关闭应用，需要长期保存时请导出。
+
+## 语音合成
+
+1. 在侧栏打开「语音合成」，点击「下载模型」。首次下载约 4.56 GB，包含官方 Qwen3-TTS-12Hz-1.7B-CustomVoice 权重、语音分词器和对应平台的 audio.cpp 引擎。支持暂停、续传和 SHA-256 校验。
+2. 输入最多 2000 个字符，从九种预设音色中选择一种。文本语言默认自动判断，也可选择中文、英语等十种语言。语气说明可留空，或填写「语速舒缓，像在讲故事」。
+3. 点击「合成语音」，完成后可试听或导出 24 kHz WAV。停止重新合成时仍可试听、导出上一次完成的结果。模型就绪后可断网使用，Windows x64 使用 CPU，Apple Silicon 使用 Metal。
+
+模型存放在模型目录的 `qwen3-tts-1.7b-customvoice` 子目录。macOS 源码版的模型目录为 `~/Library/Application Support/desktop-toolbox/models/`。[Qwen 官方模型](https://modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) · [audio.cpp 推理引擎 v0.9.6](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.6)
 
 ## 图片文字识别
 
