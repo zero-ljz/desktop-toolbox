@@ -1,7 +1,7 @@
 [project]
 name = "desktop-toolbox"
 version = "0.1.0"
-description = "基于 pywebview 的本地 AI 翻译工具箱"
+description = "跨平台桌面工具箱"
 requires-python = "==3.12.*"
 dependencies = [
     "pywebview==6.2.1",

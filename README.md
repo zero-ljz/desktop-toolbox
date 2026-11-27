@@ -1,16 +1,16 @@
 # Desktop Toolbox
 
-基于 pywebview 和 Desktop UI Kit 的 Windows 桌面工具箱。首版提供本地 AI 文本翻译，支持腾讯 Hy-MT2 模型卡列出的 38 个语言及变体选项。原文和译文仅在本机内存中处理。
+Desktop Toolbox 是一个跨平台桌面工具箱，基于 pywebview 和 Desktop UI Kit 构建。首版提供本地 AI 文本翻译，支持腾讯 Hy-MT2 模型卡列出的 38 个语言及变体选项。原文和译文仅在本机内存中处理。
 
 ## 启动
 
-运行环境为 Windows x64、Python 3.12、uv 和 Microsoft Edge WebView2 Runtime。安装 uv 后，在仓库中双击 `start.cmd`，也可在 PowerShell 运行以下命令。uv 按 `.python-version` 选择 Python、根据 `uv.lock` 安装依赖，并使用预编译的 llama.cpp CPU 运行库。
+运行需要 Python 3.12、uv 和 Microsoft Edge WebView2 Runtime。安装 uv 后，在仓库中双击 `start.cmd`，也可在 PowerShell 运行以下命令。uv 按 `.python-version` 选择 Python、根据 `uv.lock` 安装依赖，并使用预编译的 llama.cpp CPU 运行库。
 
 ```powershell
 uv run --locked python -m desktop_toolbox
 ```
 
-在侧栏底部打开「设置」可选择跟随系统、浅色或深色主题。默认跟随 Windows，手动选择会在下次启动时恢复。
+在侧栏底部打开「设置」可选择跟随系统、浅色或深色主题。默认跟随系统主题，手动选择会在下次启动时恢复。
 
 ## 翻译
 
