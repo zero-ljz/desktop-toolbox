@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import appearance, model
+from . import appearance, model, monitor
 from .media import MediaTool
 from .media_runtime import FFmpegRuntime
 from .ocr import ImageTextTool
@@ -36,6 +36,9 @@ class ToolboxAPI(ModelTask):
 
     def configuration(self):
         return {"languages": list(LANGUAGES.items()), "size": self._size, "maxChars": MAX_CHARS}
+
+    def system_snapshot(self):
+        return monitor.snapshot()
 
     def get_theme(self):
         return appearance.read_theme(self._theme_file)

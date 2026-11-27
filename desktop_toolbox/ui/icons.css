@@ -8,6 +8,12 @@
 [data-icon="scan-text"] { --icon: url("vendor/fluent-icons/scan-text.svg"); }
 [data-icon="eraser"] { --icon: url("vendor/fluent-icons/eraser.svg"); }
 [data-icon="share"] { --icon: url("vendor/fluent-icons/share.svg"); }
+[data-icon="desktop-pulse"] { --icon: url("vendor/fluent-icons/desktop-pulse.svg"); }
+[data-icon="developer-board"] { --icon: url("vendor/fluent-icons/developer-board.svg"); }
+[data-icon="ram"] { --icon: url("vendor/fluent-icons/ram.svg"); }
+[data-icon="hard-drive"] { --icon: url("vendor/fluent-icons/hard-drive.svg"); }
+[data-icon="pause"] { --icon: url("vendor/fluent-icons/pause.svg"); }
+[data-icon="play"] { --icon: url("vendor/fluent-icons/play.svg"); }
 [data-icon="settings"] { --icon: url("vendor/fluent-icons/settings.svg"); }
 [data-icon="info"] { --icon: url("vendor/fluent-icons/info.svg"); }
 [data-icon="arrow-swap"] { --icon: url("vendor/fluent-icons/arrow-swap.svg"); }

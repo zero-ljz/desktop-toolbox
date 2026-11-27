@@ -23,6 +23,8 @@
   <script type="module" src="removal.js"></script>
   <script type="module" src="transfer.js"></script>
   <link rel="stylesheet" href="transfer.css">
+  <script type="module" src="monitor.js"></script>
+  <link rel="stylesheet" href="monitor.css">
 </head>
 <body class="ds-settings">
   <div class="app-container">
@@ -389,6 +391,66 @@
           <ul id="transfer-jobs" class="transfer-list"></ul>
         </section>
       </section>
+      <section class="ds-page" id="monitor" data-tool-icon="desktop-pulse" aria-labelledby="monitor-title" hidden>
+        <header class="monitor-header">
+          <div>
+            <h1 id="monitor-title" tabindex="-1">系统资源监控</h1>
+            <p id="monitor-host" class="monitor-meta">正在读取本机信息…</p>
+          </div>
+          <div class="monitor-controls">
+            <span class="monitor-state" id="monitor-state" role="status">等待读数</span>
+            <button class="btn" id="monitor-pause" type="button" disabled>
+              <span class="icon" data-icon="pause" aria-hidden="true"></span><span>暂停</span>
+            </button>
+          </div>
+        </header>
+        <div id="monitor-metrics" class="monitor-metrics"></div>
+        <div class="monitor-middle">
+          <section class="monitor-trend" aria-labelledby="monitor-trend-title">
+            <div class="monitor-panel-head">
+              <h2 id="monitor-trend-title">使用率趋势</h2>
+              <div class="monitor-legend"><span>CPU</span><span>内存</span></div>
+            </div>
+            <div class="monitor-plot">
+              <div class="monitor-y" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+              <canvas id="monitor-chart" role="img" aria-label="最近 60 秒的 CPU 和内存使用率曲线"></canvas>
+              <div class="monitor-x" aria-hidden="true"><span id="monitor-start">10 秒前</span><span id="monitor-mid">5 秒前</span><span>采样时刻</span></div>
+            </div>
+            <dl class="monitor-trend-foot">
+              <div><dt>进程数</dt><dd id="monitor-processes">—</dd></div>
+              <div><dt>运行时间</dt><dd id="monitor-uptime">—</dd></div>
+              <div><dt>负载 · 1 / 5 / 15 分钟</dt><dd id="monitor-load">—</dd></div>
+            </dl>
+          </section>
+          <section class="monitor-panel monitor-network" aria-labelledby="monitor-network-title">
+            <h2 id="monitor-network-title">网络活动</h2>
+            <div class="monitor-rate"><i aria-hidden="true">↓</i><span>接收</span>
+              <div><strong id="monitor-recv">—</strong><small id="monitor-recv-total"></small></div>
+            </div>
+            <div class="monitor-rate"><i aria-hidden="true">↑</i><span>发送</span>
+              <div><strong id="monitor-sent">—</strong><small id="monitor-sent-total"></small></div>
+            </div>
+            <dl class="monitor-connections">
+              <div><dt>TCP / IPv4</dt><dd id="monitor-tcp4">—</dd></div>
+              <div><dt>TCP / IPv6</dt><dd id="monitor-tcp6">—</dd></div>
+            </dl>
+          </section>
+        </div>
+        <section class="monitor-panel monitor-details" aria-labelledby="monitor-details-title">
+          <div class="monitor-panel-head">
+            <h2 id="monitor-details-title">指标明细</h2>
+            <span class="monitor-meta">采样时间 <time id="monitor-time">—</time></span>
+          </div>
+          <div class="monitor-tabs" role="radiogroup" aria-label="指标类别">
+            <label><input type="radio" name="monitor-view" value="system" checked><span>系统</span></label>
+            <label><input type="radio" name="monitor-view" value="memory"><span>内存</span></label>
+            <label><input type="radio" name="monitor-view" value="disk"><span>磁盘</span></label>
+            <label><input type="radio" name="monitor-view" value="network"><span>网络</span></label>
+            <label><input type="radio" name="monitor-view" value="raw"><span>原始 JSON</span></label>
+          </div>
+          <div id="monitor-fields"></div>
+        </section>
+      </section>
       <section class="ds-page" id="settings" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title" tabindex="-1">设置</h1>
         <div class="section-card">
@@ -409,7 +471,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">桌面工具箱</span>
-              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具、音视频转换和局域网文件互传。</div>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具、音视频转换、局域网文件互传和系统资源监控。</div>
             </div>
             <span class="setting-desc">版本 0.1.0</span>
           </div>
