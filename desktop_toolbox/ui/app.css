@@ -151,7 +151,7 @@ html:not([data-browser]) [data-browser-only] { display: none; }
 .awake-summary.active .model-icon { color: var(--ds-accent); background: var(--ds-accent-surface); }
 #awake-form fieldset { margin: 0; padding: 0; min-width: 0; }
 #awake-form .setting-desc { display: block; }
-#awake-form .number-stepper { width: 120px; }
+#awake-minutes { min-inline-size: 10ch; }
 .task-awake { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 #speech .task-awake { flex-basis: 100%; }
 .sidebar-item.is-awake .sidebar-icon { color: var(--ds-accent); }
