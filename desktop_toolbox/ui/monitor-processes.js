@@ -11,7 +11,7 @@ export function createProcessRanking(refresh, isPaused) {
   const dialog = element("dialog");
   const feedback = element("feedback");
   const sorts = panel.querySelectorAll("[data-sort]");
-  let samples, opener, selected;
+  let samples, opener, selected, portOwner;
   let sending = false;
   let page = 0;
   let sort = "cpu";
@@ -48,8 +48,10 @@ export function createProcessRanking(refresh, isPaused) {
   function render() {
     if (panel.hidden || dialog.open) return;
     const query = search.value.trim().toLowerCase();
-    const matches = (samples || []).filter(proc =>
-      (proc.name || "").toLowerCase().includes(query) || String(proc.pid) === query);
+    const matches = (samples || []).filter(proc => {
+      if (portOwner) return proc.pid === portOwner.pid && proc.created === portOwner.created;
+      return (proc.name || "").toLowerCase().includes(query) || String(proc.pid) === query;
+    });
     matches.sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1) || a.pid - b.pid);
     page = Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
     const start = page * pageSize;
@@ -66,6 +68,7 @@ export function createProcessRanking(refresh, isPaused) {
     let empty = "";
     if (samples === undefined) empty = isPaused() ? "采样已暂停，点击「继续」读取进程。" : "正在读取进程…";
     else if (samples === null) empty = "无法读取进程列表。";
+    else if (portOwner && !shown.length) empty = "当前进程列表中未找到该端口快照中的进程。";
     else if (!shown.length) empty = query ? "没有匹配的进程。" : "没有可显示的进程。";
     element("empty").textContent = empty;
     element("count").textContent = shown.length ? (start + 1) + "–" + (start + shown.length) + " / " + matches.length + " 个进程" : "";
@@ -83,7 +86,7 @@ export function createProcessRanking(refresh, isPaused) {
   for (const button of sorts) {
     button.onclick = () => { sort = button.dataset.sort; page = 0; render(); };
   }
-  search.oninput = () => { page = 0; render(); };
+  search.oninput = () => { portOwner = null; page = 0; render(); };
   element("prev").onclick = () => { page--; render(); };
   element("next").onclick = () => { page++; render(); };
   element("close").onclick = () => {
@@ -120,8 +123,10 @@ export function createProcessRanking(refresh, isPaused) {
 
   return {
     get open() { return !panel.hidden; },
-    show(key, trigger) {
+    show(key, trigger, owner = null) {
       opener = trigger;
+      if (owner || portOwner) search.value = owner ? String(owner.pid) : "";
+      portOwner = owner;
       sort = key;
       page = 0;
       panel.hidden = false;

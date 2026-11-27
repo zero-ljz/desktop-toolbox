@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import appearance, model, monitor
+from . import appearance, model, monitor, ports
 from .awake import AwakeTool
 from .disk_analyzer import DiskAnalyzer
 from .images import ImageConverter
@@ -55,6 +55,9 @@ class ToolboxAPI(ModelTask):
 
     def terminate_process(self, pid, created):
         return monitor.terminate_process(pid, created)
+
+    def port_snapshot(self):
+        return ports.snapshot()
 
     def get_theme(self):
         return appearance.read_theme(self._theme_file)

@@ -538,7 +538,10 @@
             </dl>
           </section>
           <section class="monitor-panel monitor-network" aria-labelledby="monitor-network-title">
-            <h2 id="monitor-network-title">网络活动</h2>
+            <div class="monitor-panel-head">
+              <h2 id="monitor-network-title">网络活动</h2>
+              <button class="quiet" id="port-open" type="button" aria-controls="port-panel" aria-expanded="false" disabled>查端口 ›</button>
+            </div>
             <div class="monitor-rate"><i aria-hidden="true">↓</i><span>接收</span>
               <div><strong id="monitor-recv">—</strong><small id="monitor-recv-total"></small></div>
             </div>
@@ -551,6 +554,23 @@
             </dl>
           </section>
         </div>
+        <section class="monitor-panel process-panel" id="port-panel" aria-labelledby="port-title" hidden>
+          <div class="monitor-panel-head">
+            <h2 id="port-title">本机端口占用</h2>
+            <div class="monitor-controls">
+              <button class="btn" id="port-refresh" type="button">刷新</button>
+              <button class="quiet" id="port-close" type="button">收起</button>
+            </div>
+          </div>
+          <input class="input-text" id="port-search" type="search" inputmode="numeric" placeholder="输入本地端口号" aria-label="按本地端口号精确查询">
+          <p class="monitor-meta" id="port-status" role="status"></p>
+          <div class="process-table-wrap" id="port-table" hidden>
+            <table aria-labelledby="port-title">
+              <thead><tr><th scope="col">端口</th><th scope="col">协议</th><th scope="col">本地地址</th><th scope="col">状态</th><th scope="col">进程名</th><th scope="col">PID</th><th scope="col">操作</th></tr></thead>
+              <tbody id="port-rows"></tbody>
+            </table>
+          </div>
+        </section>
         <section class="monitor-panel monitor-details" aria-labelledby="monitor-details-title">
           <div class="monitor-panel-head">
             <h2 id="monitor-details-title">指标明细</h2>
