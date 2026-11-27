@@ -1,6 +1,7 @@
 import { toolbox, whenReady } from "./runtime.js";
 import { bytes } from "./format-size.js";
 import { loadAverage, renderDetails } from "./monitor-details.js";
+import { createProcessRanking } from "./monitor-processes.js";
 
 const element = name => document.getElementById("monitor-" + name);
 const page = document.getElementById("monitor");
@@ -38,13 +39,28 @@ const cpu = metric("CPU 使用率", "developer-board", "cpu");
 const memory = metric("内存占用", "ram", "memory");
 const disk = metric("系统卷占用", "hard-drive", "disk");
 
-const analyze = document.createElement("button");
-analyze.type = "button";
-analyze.className = "monitor-analyze";
-analyze.textContent = "分析 ›";
-analyze.setAttribute("aria-label", "打开磁盘空间分析器");
-analyze.onclick = () => document.querySelector('.sidebar-item[aria-controls="storage"]').click();
-element("metrics").querySelector(".disk h2").append(analyze);
+const ranking = createProcessRanking(() => {
+  clearTimeout(timer);
+  sample();
+}, () => paused);
+
+function metricAction(color, text, label, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "monitor-analyze";
+  button.textContent = text;
+  button.setAttribute("aria-label", label);
+  button.onclick = () => action(button);
+  element("metrics").querySelector("." + color + " h2").append(button);
+  return button;
+}
+for (const [key, label] of [["cpu", "CPU"], ["memory", "内存"]]) {
+  const button = metricAction(key, "排行 ›", "查看" + label + "进程排行", trigger => ranking.show(key, trigger));
+  button.setAttribute("aria-controls", "process-panel");
+  button.setAttribute("aria-expanded", "false");
+}
+metricAction("disk", "分析 ›", "打开磁盘空间分析器",
+  () => document.querySelector('.sidebar-item[aria-controls="storage"]').click());
 
 function drawChart() {
   const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -178,14 +194,16 @@ async function sample() {
   const started = performance.now();
   const request = generation;
   try {
-    const data = await toolbox().system_snapshot();
+    const { processes, ...data } = await toolbox().system_snapshot(ranking.open);
     if (request === generation && active()) {
       render(data);
+      if (ranking.open && processes !== undefined) ranking.update(processes);
       status("实时采样", "live");
     }
   } catch {
     if (request === generation) {
       previous = null;
+      if (ranking.open) ranking.update(null);
       status("采样失败 · 正在重试", "error");
     }
   } finally {
@@ -215,6 +233,7 @@ pause.addEventListener("click", () => {
   pause.firstElementChild.dataset.icon = paused ? "play" : "pause";
   pause.lastElementChild.textContent = paused ? "继续" : "暂停";
   if (paused) status("已暂停", "paused");
+  ranking.render();
   synchronize();
 });
 

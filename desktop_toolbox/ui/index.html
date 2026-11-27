@@ -485,6 +485,41 @@
           </div>
         </header>
         <div id="monitor-metrics" class="monitor-metrics"></div>
+        <section class="monitor-panel process-panel" id="process-panel" aria-labelledby="process-title" hidden>
+          <div class="monitor-panel-head">
+            <h2 id="process-title">进程排行</h2>
+            <button id="process-close" class="quiet" type="button">收起</button>
+          </div>
+          <input id="process-search" class="input-text" type="search" placeholder="搜索进程名或 PID" aria-label="搜索进程名或 PID">
+          <div class="process-table-wrap">
+            <table aria-labelledby="process-title">
+              <thead><tr>
+                <th scope="col">进程名</th><th scope="col">PID</th>
+                <th scope="col"><button type="button" data-sort="cpu" title="按整机 CPU 占比排行">CPU</button></th>
+                <th scope="col"><button type="button" data-sort="memory" title="按常驻内存排行">内存</button></th>
+                <th scope="col">操作</th>
+              </tr></thead>
+              <tbody id="process-rows"></tbody>
+            </table>
+          </div>
+          <p class="monitor-meta" id="process-empty"></p>
+          <div class="process-footer">
+            <span class="monitor-meta" id="process-count"></span>
+            <div id="process-pages" hidden>
+              <button id="process-prev" class="quiet" type="button">上一页</button>
+              <button id="process-next" class="quiet" type="button">下一页</button>
+            </div>
+          </div>
+          <p id="process-feedback" role="status"></p>
+        </section>
+        <dialog class="ds-dialog" id="process-dialog" aria-labelledby="process-dialog-title" aria-describedby="process-dialog-message">
+          <h3 class="ds-dialog-title" id="process-dialog-title">结束进程？</h3>
+          <div class="ds-dialog-message" id="process-dialog-message"></div>
+          <div class="ds-dialog-actions">
+            <button type="button" class="btn" id="process-cancel" autofocus>取消</button>
+            <button type="button" class="btn btn-danger" id="process-confirm">结束进程</button>
+          </div>
+        </dialog>
         <div class="monitor-middle">
           <section class="monitor-trend" aria-labelledby="monitor-trend-title">
             <div class="monitor-panel-head">

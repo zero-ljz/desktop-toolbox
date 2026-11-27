@@ -50,8 +50,11 @@ class ToolboxAPI(ModelTask):
     def configuration(self):
         return {"languages": list(LANGUAGES.items()), "size": self._size, "maxChars": MAX_CHARS}
 
-    def system_snapshot(self):
-        return monitor.snapshot()
+    def system_snapshot(self, include_processes=False):
+        return monitor.snapshot(include_processes)
+
+    def terminate_process(self, pid, created):
+        return monitor.terminate_process(pid, created)
 
     def get_theme(self):
         return appearance.read_theme(self._theme_file)
