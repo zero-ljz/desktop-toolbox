@@ -392,7 +392,7 @@
         </section>
       </section>
       <section class="ds-page" id="transfer" data-tool-icon="share" aria-labelledby="transfer-title" hidden>
-        <h1 id="transfer-title" tabindex="-1">局域网文件互传</h1>
+        <h1 id="transfer-title" tabindex="-1">局域网互传</h1>
           <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
         <section class="section-card transfer-card" aria-labelledby="transfer-connect-title">
           <div class="transfer-head">
@@ -400,7 +400,7 @@
             <span id="transfer-status" class="transfer-status" role="status">共享未开启</span>
           </div>
           <div id="transfer-setup">
-            <p class="transfer-caption">将两台设备连入同一局域网，开启共享后即可扫码收发文件。</p>
+            <p class="transfer-caption">将两台设备连入同一局域网，开启共享后即可扫码收发文件和文本。</p>
             <div class="transfer-controls">
               <label for="transfer-network">本机地址</label>
               <div id="transfer-network-picker"></div>
@@ -422,6 +422,18 @@
           </div>
         </section>
         <p id="transfer-error" class="message" role="alert" hidden></p>
+        <section id="transfer-text" class="section-card transfer-card" aria-labelledby="transfer-text-title">
+          <div class="transfer-head"><h2 id="transfer-text-title">文本互传</h2>
+            <button id="transfer-clear-texts" class="quiet" type="button" hidden>清空文本记录</button>
+          </div>
+          <form>
+            <textarea class="input-text" rows="3" dir="auto" aria-label="发给扫码设备的文本" placeholder="输入或粘贴文字、网址"></textarea>
+            <div class="transfer-controls"><button class="btn" type="submit" disabled>发送给扫码设备</button>
+              <span class="transfer-caption" role="status">开启共享后即可发送。</span>
+            </div>
+          </form>
+          <ul class="transfer-list text-messages" aria-label="最近收发的文本"></ul>
+        </section>
         <div class="transfer-columns">
           <section class="section-card transfer-card" aria-labelledby="transfer-send-title">
             <div class="transfer-head"><h2 id="transfer-send-title">共享文件</h2><span id="transfer-count"></span></div>
@@ -435,7 +447,7 @@
           </section>
           <section class="section-card transfer-card" aria-labelledby="transfer-receive-title">
             <div class="transfer-head"><h2 id="transfer-receive-title">接收文件</h2>
-              <label><input id="transfer-uploads" type="checkbox" disabled> 允许上传</label>
+              <label><input id="transfer-uploads" type="checkbox" disabled> 允许接收文件和文本</label>
             </div>
             <div class="transfer-folder">
               <span class="transfer-caption">保存到</span>
@@ -606,7 +618,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">桌面工具箱</span>
-              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具、音视频转换、局域网文件互传和系统资源监控。</div>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具、音视频转换、局域网互传和系统资源监控。</div>
             </div>
             <span class="setting-desc">版本 0.1.0</span>
           </div>

@@ -4,15 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>局域网文件互传 · 桌面工具箱</title>
+  <title>局域网互传 · 桌面工具箱</title>
   <link rel="stylesheet" href="client.css">
   <script type="module" src="client.js"></script>
 </head>
 <body>
   <main>
     <header><div class="brand"><span class="toolbox-mark" aria-hidden="true"></span>桌面工具箱</div>
-      <h1>局域网文件互传</h1><p id="connection" role="status">正在连接电脑…</p>
+      <h1>局域网互传</h1><p id="connection" role="status">正在连接电脑…</p>
     </header>
+    <section id="text-panel" aria-labelledby="text-heading">
+      <div class="heading"><h2 id="text-heading">文本互传</h2></div>
+      <form>
+        <textarea rows="3" dir="auto" aria-label="发给电脑的文本" placeholder="输入或粘贴文字、网址"></textarea>
+        <button class="primary" type="submit" disabled>发送给电脑</button>
+        <p role="status"></p>
+      </form>
+      <ul class="text-messages" aria-label="来自电脑的文本"></ul>
+    </section>
     <section id="send-area" aria-labelledby="send-heading">
       <div class="heading"><h2 id="send-heading">发送到电脑</h2></div>
       <p>拖入文件，或粘贴已复制的文件和截图。</p>

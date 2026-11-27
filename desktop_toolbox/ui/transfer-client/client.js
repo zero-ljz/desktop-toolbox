@@ -1,8 +1,17 @@
 import { formatBytes } from "./format.js";
+import { bindTextPanel } from "./text.js";
 
 const el = id => document.getElementById(id);
 const queue = [];
 let online = false, uploads = false, current = null, refreshing = false, timer, manifest = "";
+let textVersion = "";
+const texts = bindTextPanel(el("text-panel"), async text => {
+  const response = await fetch("text", { method: "POST", body: text });
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(detail.error || "发送失败，请重试。");
+  }
+});
 
 function fileRow(name) {
   const row = document.createElement("li");
@@ -23,11 +32,14 @@ async function refresh() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch("files", { cache: "no-store", signal: controller.signal });
+    const response = await fetch("files?textVersion=" + encodeURIComponent(textVersion),
+      { cache: "no-store", signal: controller.signal });
     if (!response.ok) throw new Error();
     const data = await response.json();
     online = true;
     uploads = data.uploads;
+    if (data.texts) texts.show(data.texts);
+    textVersion = data.textVersion;
     el("connection").textContent = "已连接到 " + location.hostname;
     el("receive-off").hidden = uploads;
     const next = JSON.stringify(data.files);
@@ -56,11 +68,14 @@ async function refresh() {
     el("receive-off").hidden = true;
     el("shared").replaceChildren();
     manifest = "";
+    texts.show([]);
+    textVersion = "";
   } finally {
     clearTimeout(timeout);
     refreshing = false;
     el("connection").classList.toggle("online", online);
     el("choose").disabled = !online || !uploads;
+    texts.setAvailability(!online ? "连接后即可发送。" : !uploads ? "电脑已关闭接收。" : "");
     if (!document.hidden) timer = setTimeout(refresh, 4000);
     pump();
   }

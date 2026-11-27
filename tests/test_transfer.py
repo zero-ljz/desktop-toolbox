@@ -127,6 +127,54 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(self.upload("NUL.txt", b"")[0], 400)
         self.assertFalse(self.folder.exists())
 
+    def test_text_round_trip_visibility_and_conditional_refresh(self):
+        link = self.url.geturl()
+        sent = "  链接 📎\nhttps://example.com/?a=1&b=2  "
+        reply = "  回信\n第二行🙂  "
+        self.tool.send_text(sent, link)
+        status, body = self.request("GET", "files")
+        self.assertEqual(status, 200)
+        manifest = json.loads(body)
+        self.assertEqual([item["text"] for item in manifest["texts"]], [sent])
+        self.assertIsNone(json.loads(self.request("GET", "files?textVersion=" + manifest["textVersion"])[1])["texts"])
+        self.assertEqual(self.request("POST", "text", reply.encode())[0], 201)
+        inbox = self.tool.status()["texts"]
+        self.assertEqual([(m["direction"], m["text"]) for m in inbox], [("receive", reply), ("send", sent)])
+        self.assertEqual(inbox[0]["peer"], "127.0.0.1")
+        self.assertEqual([m["text"] for m in json.loads(self.request("GET", "files")[1])["texts"]], [sent])
+        self.assertFalse(self.folder.exists())
+        self.tool.clear_texts(link, inbox[1]["id"])
+        self.assertEqual([m["text"] for m in self.tool.status()["texts"]], [reply])
+
+    def test_text_limits_and_closed_receiver(self):
+        link = self.url.geturl()
+        for data in (b" \n", b"\xff"):
+            self.assertEqual(self.request("POST", "text", data)[0], 400)
+        limit = "🙂" * 16384
+        self.assertEqual(self.request("POST", "text", limit.encode())[0], 201)
+        self.assertEqual(self.request("POST", "text", (limit + "!").encode())[0], 413)
+        with self.assertRaises(ValueError):
+            self.tool.send_text(limit + "!", link)
+        self.tool.set_uploads(False)
+        self.assertEqual(self.request("POST", "text", b"paused")[0], 403)
+        self.tool.send_text("仍可发出", link)
+        self.assertEqual(self.tool.status()["texts"][0]["text"], "仍可发出")
+
+    def test_text_history_is_bounded_and_scoped_to_one_session(self):
+        link = self.url.geturl()
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            list(pool.map(lambda n: self.tool.send_text(str(n), link), range(25)))
+        items = self.tool.status()["texts"]
+        self.assertEqual(len(items), 20)
+        self.assertEqual(len({item["id"] for item in items}), 20)
+        self.tool.stop()
+        self.tool.start("127.0.0.1")
+        self.assertEqual(self.tool.status()["texts"], [])
+        with self.assertRaises(ValueError):
+            self.tool.send_text("旧会话草稿", link)
+        with self.assertRaises(ValueError):
+            self.tool.clear_texts(link, items[0]["id"])
+
 
 if __name__ == "__main__":
     unittest.main()

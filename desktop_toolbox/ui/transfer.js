@@ -1,6 +1,7 @@
 import { copyText, downloadResult, inBrowser, toolbox, whenReady } from "./runtime.js";
 import { bindFileImport } from "./file-import.js";
 import { formatBytes } from "./transfer-client/format.js";
+import { bindTextPanel } from "./transfer-client/text.js";
 
 const el = id => document.getElementById("transfer-" + id);
 const page = document.getElementById("transfer");
@@ -8,6 +9,10 @@ const networkPicker = DesktopUIKit.createSelect({ id: "transfer-network" });
 networkPicker.trigger.disabled = true;
 el("network-picker").replaceWith(networkPicker);
 let api, state, busy = false, revision = 0, timer;
+const texts = bindTextPanel(el("text"), async text => {
+  await api.send_text(text, state.url);
+  await refresh();
+});
 
 function message(text = "") {
   el("error").textContent = text;
@@ -20,6 +25,8 @@ function controls() {
   if (networkPicker.trigger.disabled) networkPicker.close();
   el("start").disabled = !state || networkPicker.trigger.disabled;
   el("clear").disabled = busy || !state?.jobs.some(job => job.state !== "active");
+  el("clear-texts").disabled = busy;
+  texts.setAvailability(state?.url ? "" : "开启共享后即可发送。");
 }
 
 function rows(list, items, update) {
@@ -47,6 +54,11 @@ function rows(list, items, update) {
 }
 
 function render(next) {
+  if (next.texts) {
+    texts.show(next.texts);
+    el("clear-texts").hidden = !next.texts.length;
+    el("clear-texts").onclick = () => act(() => api.clear_texts(next.url, next.texts[0].id));
+  }
   state = next;
   const online = Boolean(state.url);
   el("status").textContent = online ? "共享中" : "共享未开启";
@@ -100,7 +112,7 @@ async function refresh() {
   if (!api || busy || page.hidden) return;
   const request = ++revision;
   try {
-    const next = await api.status();
+    const next = await api.status(state?.textVersion ?? null);
     if (request === revision) render(next);
   } catch (error) {
     if (request === revision) message(error.message || "无法读取共享状态。");

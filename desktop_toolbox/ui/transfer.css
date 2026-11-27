@@ -36,4 +36,9 @@
 .transfer-list small, .transfer-list progress { display: block; margin-top: 4px; }
 .transfer-list progress { width: 100%; height: 5px; accent-color: var(--ds-accent); }
 #transfer-uploads { accent-color: var(--ds-accent); }
+#transfer-text { margin-top: 12px; }
+#transfer-text textarea { width: 100%; box-sizing: border-box; resize: vertical; margin: 10px 0 6px; }
+.text-messages p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 11em; overflow: auto; }
+.text-messages button { flex: none; }
+.clipboard-helper { position: fixed; top: 0; opacity: 0; pointer-events: none; }
 @media (max-width: 780px) { .transfer-columns { grid-template-columns: 1fr; } }

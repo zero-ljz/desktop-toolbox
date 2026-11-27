@@ -25,7 +25,8 @@ METHODS = {
     "removal": (*MODEL, "current_document", "remove", "undo", "select_person"),
     "media": ("status", "start", "cancel", "remove", "download_engine", "pause_download"),
     "images": ("status", "start", "cancel", "remove", "preview"),
-    "transfer": ("status", "networks", "start", "stop", "remove", "set_uploads", "clear_history", "cancel"),
+    "transfer": ("status", "networks", "start", "stop", "remove", "set_uploads", "clear_history",
+                 "send_text", "clear_texts", "cancel"),
     "disk_analyzer": ("start", "view", "stop"),
 }
 

@@ -3,6 +3,8 @@ import secrets
 import socket
 import stat
 import threading
+import time
+from collections import deque
 from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -11,7 +13,7 @@ import segno
 from PIL import Image
 
 from .file_import import clipboard_content
-from .transfer_http import ShareServer, TransferError, disconnect
+from .transfer_http import MAX_TEXT_BYTES, ShareServer, TransferError, disconnect
 
 
 def network_addresses():
@@ -49,16 +51,18 @@ class TransferTool:
         self._received_files = {}
         self._connections = {}
         self._drop_notice = ""
+        self._texts = deque(maxlen=20)
+        self._text_version = 0
 
     def networks(self):
         return network_addresses()
 
-    def status(self):
+    def status(self, text_version=None):
         with self._lock:
             return {
                 "url": self._server.url if self._server else "", "qr": self._qr,
-                "folder": str(self._folder), "uploads": self._uploads,
-                "files": self._manifest()["files"], "dropNotice": self._drop_notice,
+                "folder": str(self._folder), "dropNotice": self._drop_notice,
+                **self._manifest(text_version, host=True),
                 "jobs": [job.copy() for job in reversed(self._jobs.values())],
             }
 
@@ -87,6 +91,8 @@ class TransferTool:
             with self._lock:
                 server, self._server = self._server, None
                 self._qr = ""
+                self._texts.clear()
+                self._text_version += 1
                 for key in list(self._connections):
                     self.cancel(key)
             if server:
@@ -182,9 +188,48 @@ class TransferTool:
             self._received_files.clear()
             self._jobs = {key: job for key, job in self._jobs.items() if key in self._connections}
 
-    def _manifest(self):
+    def _check_text_session(self, url):
+        if not self._server or self._server.url != url:
+            raise ValueError("共享已关闭或已更换，请查看当前共享状态。")
+
+    def send_text(self, text, url):
         with self._lock:
-            return {"uploads": self._uploads, "files": [
+            self._check_text_session(url)
+            self._append_text(text, "send")
+
+    def clear_texts(self, url, through_id):
+        with self._lock:
+            self._check_text_session(url)
+            while self._texts and self._texts[0]["id"] <= through_id:
+                self._texts.popleft()
+            self._text_version += 1
+
+    def _receive_text(self, server, text, peer):
+        with self._lock:
+            if self._server is not server:
+                raise TransferError(410, "共享已关闭。")
+            if not self._uploads:
+                raise TransferError(403, "电脑已关闭接收。")
+            try:
+                self._append_text(text, "receive", peer)
+            except ValueError as exc:
+                raise TransferError(400, str(exc)) from exc
+
+    def _append_text(self, text, direction, peer=""):
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("请输入要发送的文本。")
+        if len(text.encode("utf-8")) > MAX_TEXT_BYTES:
+            raise ValueError("每条文本最多 64 KiB，请分段发送。")
+        self._text_version += 1
+        self._texts.append({"id": self._text_version, "text": text, "direction": direction,
+                            "peer": peer, "time": int(time.time())})
+
+    def _manifest(self, text_version=None, *, host=False):
+        with self._lock:
+            version = str(self._text_version)
+            texts = None if text_version == version else [
+                item.copy() for item in reversed(self._texts) if host or item["direction"] == "send"]
+            return {"uploads": self._uploads, "textVersion": version, "texts": texts, "files": [
                 {"id": key, "name": item["name"], "size": item["size"]}
                 for key, item in self._files.items()
             ]}

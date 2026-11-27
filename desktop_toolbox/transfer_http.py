@@ -9,14 +9,16 @@ from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile
-from urllib.parse import quote, unquote
+from urllib.parse import parse_qs, quote, unquote
 
 
 ASSETS = Path(__file__).with_name("ui") / "transfer-client"
 CONTENT_TYPES = {"": ("index.html", "text/html"), "client.css": ("client.css", "text/css"),
                  "client.js": ("client.js", "text/javascript"), "format.js": ("format.js", "text/javascript"),
+                 "text.js": ("text.js", "text/javascript"), "clipboard.js": ("clipboard.js", "text/javascript"),
                  "toolbox.svg": ("../vendor/fluent-icons/toolbox.svg", "image/svg+xml")}
 CHUNK = 256 * 1024
+MAX_TEXT_BYTES = 64 * 1024
 
 
 class TransferError(Exception):
@@ -114,19 +116,23 @@ class ShareRequest(BaseHTTPRequestHandler):
         try:
             if not self.path.startswith(self.server.prefix):
                 raise TransferError(404, "共享链接无效，请重新扫码。")
-            route = self.path[len(self.server.prefix):]
+            route, _, query = self.path[len(self.server.prefix):].partition("?")
             if self.command == "POST":
-                if route != "upload":
-                    raise TransferError(404, "找不到该操作。")
                 origin = self.headers.get("Origin")
                 if origin and origin != self.server.origin:
-                    raise TransferError(403, "请从共享页面发送文件。")
-                self._upload()
+                    raise TransferError(403, "请从共享页面发送。")
+                if route == "upload":
+                    self._upload()
+                elif route == "text":
+                    self._receive_text()
+                else:
+                    raise TransferError(404, "找不到该操作。")
             elif route in CONTENT_TYPES:
                 asset, mime = CONTENT_TYPES[route]
                 self._body(200, mime + "; charset=utf-8", (ASSETS / asset).read_bytes())
             elif route == "files":
-                self._json(200, self.server.tool._manifest())
+                version = parse_qs(query).get("textVersion", [None])[0]
+                self._json(200, self.server.tool._manifest(version))
             elif route.startswith("download/"):
                 self._download(route.removeprefix("download/"))
             else:
@@ -183,11 +189,28 @@ class ShareRequest(BaseHTTPRequestHandler):
                 self._copy(key, source.read, self.wfile.write, size)
                 tool._finish(key)
 
-    def _upload(self):
+    def _content_length(self):
         length = self.headers.get("Content-Length", "")
         if self.headers.get("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,19}", length):
-            raise TransferError(411, "上传需要提供有效的文件大小。")
-        size = int(length)
+            raise TransferError(411, "发送时需要提供有效的内容长度。")
+        return int(length)
+
+    def _receive_text(self):
+        size = self._content_length()
+        if size > MAX_TEXT_BYTES:
+            raise TransferError(413, "每条文本最多 64 KiB，请分段发送。")
+        data = self.rfile.read(size)
+        if len(data) != size:
+            raise TransferError(400, "文本传输中断，请重试。")
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise TransferError(400, "文本须使用 UTF-8 编码。") from exc
+        self.server.tool._receive_text(self.server, text, self.client_address[0])
+        self._json(201, {"sent": True})
+
+    def _upload(self):
+        size = self._content_length()
         name = upload_name(self.headers.get("X-File-Name", ""))
         with self._job("receive", name, size) as (key, folder):
             folder.mkdir(parents=True, exist_ok=True)

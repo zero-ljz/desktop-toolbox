@@ -152,19 +152,4 @@ export function whenReady(callback) {
   else window.addEventListener("pywebviewready", callback, { once: true });
 }
 
-export async function copyText(text) {
-  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
-  const input = document.createElement("textarea");
-  const focus = document.activeElement;
-  input.value = text;
-  input.style.position = "fixed";
-  input.style.opacity = "0";
-  document.body.append(input);
-  try {
-    input.select();
-    if (!document.execCommand("copy")) throw new Error("浏览器未允许复制，请选中文字后复制。");
-  } finally {
-    input.remove();
-    focus?.focus();
-  }
-}
+export { copyText } from "./transfer-client/clipboard.js";
