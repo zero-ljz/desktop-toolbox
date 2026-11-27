@@ -12,7 +12,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
-from . import network_discovery, network_dns, network_interfaces
+from . import dns_settings, network_discovery, network_dns, network_interfaces
 from .network_interfaces import command_args, domain_input, gateways, ip_input, process_options, route_for
 
 
@@ -117,6 +117,7 @@ def _trace_hop(line):
 
 class NetworkTool:
     def __init__(self):
+        self._dns_settings = dns_settings.DnsSettings()
         self._lock = threading.RLock()
         self._cancel = threading.Event()
         self._worker = None
@@ -134,6 +135,15 @@ class NetworkTool:
 
     def dns(self, domain, kind="A", server=""):
         return network_dns.lookup(domain, kind, server)
+
+    def dns_profile(self, interface):
+        return self._dns_settings.get(interface)
+
+    def change_dns(self, interface, version, action, servers=None):
+        return self._dns_settings.change(interface, version, action, servers)
+
+    def flush_dns(self):
+        dns_settings.flush_cache()
 
     def status(self):
         with self._lock:

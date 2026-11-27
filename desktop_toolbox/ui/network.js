@@ -1,4 +1,5 @@
 import { copyText, toolbox, whenReady } from "./runtime.js";
+import { bindDnsEditor } from "./network-dns-editor.js";
 import { drawLatency } from "./network-chart.js";
 
 const el = id => document.getElementById("net-" + id);
@@ -47,6 +48,10 @@ function adapterDetails(adapter) {
   details.append(summary, facts([["IP 地址", addresses.join("\n")], ["MAC 地址", adapter.mac],
     ["默认网关", adapter.gateways.join("\n")], ["网卡 DNS", adapter.dns.join("\n")],
     ["MTU", adapter.mtu ? adapter.mtu + " 字节" : ""], ["链路速率", adapter.speed > 0 ? adapter.speed + " Mbps" : ""]]));
+  const edit = action("编辑 DNS", () => openDnsEditor(adapter.name));
+  edit.classList.add("net-edit");
+  edit.dataset.interface = adapter.name;
+  details.append(edit);
   return details;
 }
 async function loadConfig() {
@@ -265,31 +270,75 @@ el("route-form").onsubmit = async event => {
   } catch (error) { message("route-result", error.message); }
   finally { button.disabled = false; }
 };
-el("dns-form").onsubmit = async event => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector(".btn-primary");
-  button.disabled = true;
-  el("dns-results").replaceChildren();
-  message("dns-status", "正在解析…");
-  try {
-    const result = await api.dns(el("domain").value.trim(), record.getValue(), el("server").value.trim());
-    message("dns-status", result.domain + " · " + result.rows[0].type);
-    for (const row of result.rows) {
-      const section = node("section");
-      section.append(node("h3", row.source), node("p", [row.ms + " ms", row.server && row.server !== row.source ? row.server : "",
-        row.ttl == null ? "" : "TTL " + row.ttl + " 秒"].filter(Boolean).join(" · "), "net-caption"));
-      if (row.error) section.append(node("p", row.error, "net-caption"));
-      for (const value of row.values) {
-        const answer = node("div", null, "net-answer");
-        answer.append(node("span", value));
-        if (row.type !== "CNAME") answer.append(action("测连接", () => diagnose(value)));
-        section.append(answer);
-      }
-      el("dns-results").append(section);
+const openDnsEditor = bindDnsEditor(loadConfig, server => {
+  if (dnsBusy) return;
+  el("server").value = server;
+  el("domain").focus();
+  if (el("domain").value.trim()) el("dns-form").requestSubmit();
+});
+let dnsBusy = false;
+function renderAnswers(result, container) {
+  for (const row of result.rows) {
+    const section = node("section");
+    section.append(node("h3", row.source), node("p", [row.ms + " ms", row.server && row.server !== row.source ? row.server : "",
+      row.ttl == null ? "" : "TTL " + row.ttl + " 秒"].filter(Boolean).join(" · "), "net-caption"));
+    if (row.error) section.append(node("p", row.error, "net-caption"));
+    for (const value of row.values) {
+      const answer = node("div", null, "net-answer");
+      answer.append(node("span", value));
+      if (row.type !== "CNAME") answer.append(action("测连接", () => diagnose(value)));
+      section.append(answer);
     }
-  } catch (error) { message("dns-status", error.message); }
-  finally { button.disabled = false; }
-};
+    container.append(section);
+  }
+}
+async function queryDns(flush) {
+  if (dnsBusy || !api) return;
+  dnsBusy = true;
+  const form = el("dns-form");
+  const args = [el("domain").value.trim(), record.getValue(), el("server").value.trim()];
+  const controls = [el("dns-flush"), form.querySelector(".btn-primary"), el("domain"), record.trigger, el("server")];
+  for (const control of controls) control.disabled = true;
+  const results = el("dns-results");
+  let cleared = false;
+  try {
+    if (flush) {
+      let before, baselineError;
+      if (args[0]) {
+        message("dns-status", "正在查询清除前的结果…");
+        try { before = await api.dns(...args); } catch (error) { baselineError = error.message; }
+      }
+      message("dns-status", "正在清除主机 DNS 缓存…");
+      await api.flush_dns();
+      cleared = true;
+      results.replaceChildren();
+      message("dns-status", "已清除主机 DNS 缓存。");
+      if (!args[0]) return;
+      const comparison = node("div", null, "net-dns-comparison");
+      const previous = node("div"), current = node("div");
+      previous.append(node("h3", "清除前")); current.append(node("h3", "清除后"));
+      comparison.append(previous, current);
+      results.append(comparison);
+      if (before) renderAnswers(before, previous);
+      else previous.append(node("p", baselineError, "net-caption"));
+      message("dns-status", "已清除主机 DNS 缓存，正在重新查询…");
+      renderAnswers(await api.dns(...args), current);
+      message("dns-status", "已清除主机 DNS 缓存 · " + args[0] + " · " + args[1]);
+    } else {
+      results.replaceChildren();
+      message("dns-status", "正在解析…");
+      const result = await api.dns(...args);
+      message("dns-status", result.domain + " · " + result.rows[0].type);
+      renderAnswers(result, results);
+    }
+  } catch (error) { message("dns-status", (cleared ? "已清除主机 DNS 缓存，查询失败 · " : "") + error.message); }
+  finally {
+    dnsBusy = false;
+    for (const control of controls) control.disabled = false;
+  }
+}
+el("dns-form").onsubmit = event => { event.preventDefault(); void queryDns(false); };
+el("dns-flush").onclick = () => queryDns(true);
 
 function synchronize() {
   clearTimeout(timer);

@@ -53,3 +53,9 @@
   .net-facts { margin-inline-start: 0; }
   .net-row .net-field { flex-grow: 1; }
 }
+
+#net-dns-editor .net-field { margin: 12px 0 6px; }
+#net-editor-servers { width: 100%; box-sizing: border-box; resize: vertical; margin-bottom: 10px; }
+.net-dns-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; grid-column: 1 / -1; }
+.net-dns-comparison h3 { margin: 0; }
+.net-adapter .net-edit { margin: 8px 0 0 16px; }

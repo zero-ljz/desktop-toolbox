@@ -526,12 +526,26 @@
               <div class="net-heading"><h2>网卡概览</h2><button class="quiet" type="button" id="net-refresh">刷新网卡</button></div>
               <div id="net-adapters"></div><p id="net-system-dns" class="net-caption"></p>
             </section>
+            <form class="section-card net-card" id="net-dns-editor" hidden>
+              <div class="net-heading"><h2 tabindex="-1" id="net-editor-title">编辑 DNS</h2><button class="quiet" type="button" id="net-editor-close">关闭</button></div>
+              <p id="net-editor-mode" class="net-caption"></p>
+              <label class="net-field" for="net-editor-servers">DNS 服务器（每行一个，按优先顺序）</label>
+              <textarea class="input-text" id="net-editor-servers" rows="3" spellcheck="false" placeholder="IPv4 或 IPv6 地址"></textarea>
+              <div class="net-row">
+                <button class="btn btn-primary" id="net-editor-apply">应用 DNS</button>
+                <button class="btn" type="button" id="net-editor-test">试查首个地址</button>
+                <button class="quiet" type="button" id="net-editor-auto">恢复自动获取</button>
+                <button class="quiet" type="button" id="net-editor-undo" hidden>撤销本次修改</button>
+              </div>
+              <p id="net-editor-status" class="net-caption" role="status" hidden></p>
+            </form>
             <form class="section-card net-card" id="net-route-form">
               <h2>出口查询</h2><div class="net-row"><label class="net-field net-grow">目标 IP<input class="input-text" id="net-route-ip" placeholder="IPv4 或 IPv6" spellcheck="false" required></label><button class="btn">查询出口</button></div>
               <p id="net-route-result" class="net-caption" role="status" hidden></p>
             </form>
             <form class="section-card net-card" id="net-dns-form">
-              <h2>DNS 查询</h2><div class="net-row">
+              <div class="net-heading"><h2>DNS 查询</h2><button class="quiet" type="button" id="net-dns-flush">清除 DNS 缓存</button></div>
+              <div class="net-row">
                 <label class="net-field net-grow">域名<input class="input-text" id="net-domain" placeholder="example.com" maxlength="254" spellcheck="false" required></label>
                 <div class="net-field"><label for="net-record">记录类型</label><div id="net-record-picker"></div></div>
                 <label class="net-field net-grow">对比 DNS（可选）<input class="input-text" id="net-server" placeholder="DNS 服务器 IP" spellcheck="false"></label>
