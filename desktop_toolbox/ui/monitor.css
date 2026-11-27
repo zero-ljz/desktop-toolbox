@@ -112,3 +112,11 @@
   .monitor-metric p { font-size: 11px; }
   .monitor-tabs { gap: 7px; }
 }
+.monitor-metric.disk { position: relative; }
+.monitor-analyze { border: 0; background: transparent; cursor: pointer; margin-left: auto; padding: 2px; color: var(--ds-accent); font-size: 12px; white-space: nowrap; }
+.monitor-analyze::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.monitor-analyze:hover::after, .monitor-analyze:focus-visible::after { box-shadow: inset 0 0 0 1px var(--ds-accent); }
+@container (max-width: 470px) {
+  .monitor-metric.disk h2 { flex-wrap: wrap; }
+  .monitor-analyze { font-size: 11px; }
+}

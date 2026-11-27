@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from . import appearance, model, monitor
+from .disk_analyzer import DiskAnalyzer
 from .media import MediaTool
 from .media_runtime import FFmpegRuntime
 from .ocr import ImageTextTool
@@ -29,6 +30,7 @@ class ToolboxAPI(ModelTask):
         self.media = MediaTool(engine, file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self.removal = RemovalTool(directory, file_dialog)
+        self.disk_analyzer = DiskAnalyzer(file_dialog)
         self.transfer = TransferTool(directory.parent, file_dialog)
         self._theme_file = directory.parent / "theme.txt"
         self._on_theme_change = on_theme_change
@@ -71,6 +73,7 @@ class ToolboxAPI(ModelTask):
         return self._start("loading", run, output="", elapsed=0)
 
     def _close(self):
+        self.disk_analyzer._close()
         self.media._close()
         self.transfer.stop()
         self.cancel()

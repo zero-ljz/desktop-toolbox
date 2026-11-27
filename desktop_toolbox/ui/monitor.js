@@ -1,4 +1,5 @@
-import { bytes, loadAverage, renderDetails } from "./monitor-details.js";
+import { bytes } from "./format-size.js";
+import { loadAverage, renderDetails } from "./monitor-details.js";
 
 const element = name => document.getElementById("monitor-" + name);
 const page = document.getElementById("monitor");
@@ -35,6 +36,14 @@ function metric(name, icon, color) {
 const cpu = metric("CPU 使用率", "developer-board", "cpu");
 const memory = metric("内存占用", "ram", "memory");
 const disk = metric("系统卷占用", "hard-drive", "disk");
+
+const analyze = document.createElement("button");
+analyze.type = "button";
+analyze.className = "monitor-analyze";
+analyze.textContent = "分析 ›";
+analyze.setAttribute("aria-label", "打开磁盘空间分析器");
+analyze.onclick = () => document.querySelector('.sidebar-item[aria-controls="storage"]').click();
+element("metrics").querySelector(".disk h2").append(analyze);
 
 function drawChart() {
   const width = canvas.clientWidth, height = canvas.clientHeight;

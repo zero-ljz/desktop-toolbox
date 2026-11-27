@@ -25,6 +25,8 @@
   <link rel="stylesheet" href="transfer.css">
   <script type="module" src="monitor.js"></script>
   <link rel="stylesheet" href="monitor.css">
+  <script type="module" src="storage.js"></script>
+  <link rel="stylesheet" href="storage.css">
 </head>
 <body class="ds-settings">
   <div class="app-container">
@@ -450,6 +452,61 @@
           </div>
           <div id="monitor-fields"></div>
         </section>
+      </section>
+      <section class="ds-page" id="storage" data-tool-icon="hard-drive" aria-labelledby="storage-title" hidden>
+        <header class="storage-head">
+          <h1 id="storage-title" tabindex="-1">磁盘空间分析器</h1>
+          <div id="storage-actions" hidden>
+            <button class="btn" type="button" id="storage-stop" hidden>停止扫描</button>
+            <button class="btn" type="button" id="storage-again">重新扫描</button>
+            <button class="btn" type="button" id="storage-change" aria-controls="storage-sources">更换位置</button>
+          </div>
+        </header>
+        <div class="storage-box storage-sources" id="storage-sources">
+          <h2>扫描位置</h2>
+          <div class="storage-source-grid">
+            <button type="button" data-source="folder" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span>
+              <strong>选择文件夹</strong><small>浏览本机或外接磁盘</small></button>
+            <button type="button" data-source="downloads" disabled><span class="storage-arrow" aria-hidden="true">↓</span>
+              <strong>下载文件夹</strong><small>检查下载文件的占用</small></button>
+            <button type="button" data-source="system" disabled><span class="icon" data-icon="hard-drive" aria-hidden="true"></span>
+              <strong>系统盘</strong><small>扫描系统数据所在卷</small></button>
+          </div>
+        </div>
+        <p class="message" id="storage-error" role="alert" hidden></p>
+        <div id="storage-result" hidden>
+          <section class="storage-summary" aria-label="扫描概况">
+            <div class="storage-summary-head"><strong id="storage-root" dir="auto"></strong><span id="storage-state" role="status"></span></div>
+            <dl>
+              <div><dt>文件占用合计</dt><dd id="storage-bytes">—</dd></div>
+              <div><dt>文件</dt><dd id="storage-files">—</dd></div>
+              <div><dt>文件夹</dt><dd id="storage-folders">—</dd></div>
+              <div><dt>已跳过</dt><dd id="storage-skipped">—</dd></div>
+            </dl>
+            <div class="storage-reference"><span id="storage-logical"></span><span id="storage-volume"></span></div>
+          </section>
+          <nav class="storage-trail" id="storage-trail" aria-label="目录路径"></nav>
+          <div class="storage-toolbar">
+            <div id="storage-modes" class="segmented-control" role="radiogroup" aria-label="浏览方式">
+              <label><input type="radio" name="storage-mode" value="directory" checked><span>当前目录</span></label>
+              <label><input type="radio" name="storage-mode" value="files"><span>递归找大文件</span></label>
+            </div>
+            <div id="storage-filter" hidden></div>
+          </div>
+          <div class="storage-grid">
+            <section class="storage-box storage-chart"><header><h2>空间分布</h2><span id="storage-scope"></span></header>
+              <div id="storage-map" aria-label="按文件占用空间绘制的矩形树图"></div>
+            </section>
+            <section class="storage-box storage-list"><header><h2>按磁盘占用排序</h2><span id="storage-count"></span></header>
+              <ol id="storage-rows"></ol>
+              <div id="storage-pagination" hidden><button type="button" class="quiet" id="storage-prev">上一页</button>
+                <span id="storage-page"></span><button type="button" class="quiet" id="storage-next">下一页</button></div>
+            </section>
+          </div>
+          <div class="storage-location"><span id="storage-selected" dir="auto"></span>
+            <button type="button" class="btn" id="storage-reveal">在文件管理器中定位</button></div>
+          <p class="storage-note">按文件已分配的磁盘空间统计，硬链接只计一次。克隆文件共享的磁盘块可能重复计入。</p>
+        </div>
       </section>
       <section class="ds-page" id="settings" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title" tabindex="-1">设置</h1>
