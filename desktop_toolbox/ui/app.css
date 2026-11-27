@@ -127,3 +127,21 @@ kbd { font: 12px var(--ds-font-mono); }
   .btn.swap { top: 50%; }
   .pane textarea { height: 100px; }
 }
+
+.pair-page { display: grid; place-items: center; min-height: 100dvh; margin: 0; }
+.pair-page main { width: min(350px, 92vw); padding: 24px; box-sizing: border-box; }
+.pair-page h1 { font-size: 22px; margin: 0 0 20px; }
+.pair-page form, #browser-access { display: grid; gap: 12px; }
+.pair-page input { font-size: 18px; letter-spacing: .15em; }
+#browser-access { margin-top: 12px; padding: 18px; }
+#browser-access h2 { font-size: 16px; margin: 0; }
+.browser-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#browser-link { user-select: all; overflow-wrap: anywhere; }
+#browser-qr { width: 144px; height: 144px; }
+html[data-browser] [data-desktop-only] { display: none !important; }
+
+html:not([data-browser]) [data-browser-only] { display: none; }
+.host-caption { margin: 0 0 12px; color: var(--ds-text-secondary); font-size: 13px; }
+
+.browser-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.browser-upload span { overflow-wrap: anywhere; }

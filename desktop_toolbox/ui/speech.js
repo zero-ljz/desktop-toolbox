@@ -1,3 +1,5 @@
+import { BrowserRecorder, canRecord } from "./recorder.js";
+import { copyText, inBrowser, toolbox, whenReady } from "./runtime.js";
 import { bindFileImport } from "./file-import.js";
 import { downloadStages, renderModelCard } from "./model-card.js";
 import { downloadingFFmpeg, renderFFmpegCard } from "./ffmpeg-card.js";
@@ -8,7 +10,7 @@ const page = document.getElementById("speech");
 const jobStages = ["resolving", "fetching", "opening", "recording", "finishing", "decoding", "loading", "transcribing"];
 const segments = [];
 let api, config, picker, state, timer;
-let pending = false;
+let pending = false, recorder, recordingLanguage;
 
 function clock(seconds) {
   const pad = n => String(n).padStart(2, "0");
@@ -21,8 +23,8 @@ function errorMessage(text = "") {
 }
 
 function renderControls() {
-  const busy = jobStages.includes(state.stage);
-  const recording = state.stage === "recording";
+  const recording = Boolean(recorder) || (!inBrowser && state.stage === "recording");
+  const busy = recording || jobStages.includes(state.stage);
   const available = state.ready && state.engine.ready && !pending && !busy;
   renderFFmpegCard(el("engine"), state.engine, pending);
   el("file").disabled = !available;
@@ -30,7 +32,7 @@ function renderControls() {
   el("link-text").disabled = !available;
   el("link-start").disabled = !available;
   el("lang").disabled = !available;
-  el("mic").disabled = recording ? pending : !available;
+  el("mic").disabled = (inBrowser && !canRecord()) || (recording ? pending : !available);
   el("mic-label").textContent = recording ? "结束录音并转写" : "开始录音";
   el("stop").hidden = !busy;
   el("stop").disabled = pending;
@@ -77,16 +79,16 @@ function render(snapshot) {
     cancelled: segments.length ? `已停止 · 保留 ${segments.length} 段` : "已停止",
     done: `已完成 · ${segments.length} 段 · ${state.elapsed} 秒`
   };
-  el("status").textContent = labels[state.stage] || "";
+  el("status").textContent = recorder ? "正在使用此设备的麦克风 · " + clock(Math.floor((Date.now() - recorder.since) / 1000)) : labels[state.stage] || "";
   el("name").textContent = state.name || "";
   errorMessage(state.error);
   renderModelCard(card, state, config.size);
   renderControls();
   clearTimeout(timer);
-  if (downloadStages.includes(state.stage) || jobStages.includes(state.stage)) {
+  if (recorder || downloadStages.includes(state.stage) || jobStages.includes(state.stage)) {
     timer = setTimeout(poll, 250);
-  } else if (!state.engine.ready && !page.hidden) {
-    timer = setTimeout(poll, 650);
+  } else if (!page.hidden) {
+    timer = setTimeout(poll, state.engine.ready ? 1800 : 650);
   }
 }
 
@@ -120,7 +122,7 @@ async function invoke(action) {
 }
 
 async function initialize() {
-  api = window.pywebview.api.speech;
+  api = toolbox().speech;
   config = await api.configuration();
   picker = DesktopUIKit.createSelect({
     id: "speech-lang", value: "auto", options: config.languages.map(([value, label]) => ({ value, label }))
@@ -132,7 +134,7 @@ async function initialize() {
     .observe(page, { attributes: true, attributeFilter: ["hidden"] });
   el("engine-download").onclick = () => invoke(() =>
     downloadingFFmpeg(state.engine.stage) ? api.pause_download() : api.download_engine());
-  el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel() : api.download());
+  el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel(state.taskId) : api.download());
   el("file").onclick = () => invoke(() => api.open_file(picker.getValue()));
   const form = el("link-form");
   const input = el("link-text");
@@ -154,15 +156,39 @@ async function initialize() {
     importLink(input.value);
   };
   bindFileImport(page, el("file"), paths => invoke(() => api.import_files(paths, picker.getValue())), importLink);
-  el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue()));
-  el("stop").onclick = () => invoke(() => api.cancel());
+  if (inBrowser) {
+    el("mic-note").hidden = canRecord();
+    el("mic").onclick = () => invoke(async () => {
+      if (recorder) {
+        const current = recorder;
+        recorder = null;
+        const file = await current.stop(true);
+        await api.import_files([file], recordingLanguage);
+      } else {
+        const current = new BrowserRecorder();
+        await current.start();
+        recordingLanguage = picker.getValue();
+        recorder = current;
+      }
+    });
+    window.addEventListener("pagehide", () => recorder?.release());
+  } else {
+    el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue()));
+  }
+  el("stop").onclick = () => invoke(async () => {
+    if (recorder) {
+      const current = recorder;
+      recorder = null;
+      await current.stop(false);
+    } else await api.cancel(state.taskId);
+  });
   el("copy").onclick = () => invoke(async () => {
-    await navigator.clipboard.writeText(segments.map(segment => segment.text).join("\n"));
+    await copyText(segments.map(segment => segment.text).join("\n"));
     return "已复制全文";
   });
   for (const kind of ["txt", "srt"]) {
     el(kind).onclick = () => invoke(async () => {
-      if (await api.export(kind)) return "已导出 " + kind.toUpperCase();
+      if (await api.export(kind, state.session)) return "已导出 " + kind.toUpperCase();
     });
   }
 }
@@ -170,5 +196,4 @@ async function initialize() {
 function start() {
   initialize().catch(error => errorMessage("语音工具初始化失败。" + (error.message || error)));
 }
-if (window.pywebview?.api) start();
-else window.addEventListener("pywebviewready", start, { once: true });
+whenReady(start);

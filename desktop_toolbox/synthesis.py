@@ -10,7 +10,6 @@ import zipfile
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
-import webview
 
 from . import model
 from .process_env import external_environment
@@ -157,9 +156,9 @@ class SynthesisTool(ModelTask):
             self._update(stage="done", version=self._version, audioSize=len(data), duration=round(duration, 1),
                          elapsed=round(time.monotonic() - started, 1))
 
-    def cancel(self):
+    def cancel(self, task_id=None):
         with self._lock:
-            super().cancel()
+            super().cancel(task_id)
             if self._process is not None and self._process.poll() is None:
                 self._process.kill()
 
@@ -177,7 +176,9 @@ class SynthesisTool(ModelTask):
 
     def export(self, version):
         data = self._result(version)
-        files = self._dialog(webview.FileDialog.SAVE, save_filename="合成语音.wav", file_types=("WAV 音频 (*.wav)",))
+        from webview import FileDialog
+
+        files = self._dialog(FileDialog.SAVE, save_filename="合成语音.wav", file_types=("WAV 音频 (*.wav)",))
         if not files:
             return False
         path = Path(files[0])

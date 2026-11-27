@@ -1,3 +1,4 @@
+import { copyText, toolbox, whenReady } from "./runtime.js";
 import { bindFileImport } from "./file-import.js";
 import { openTranslationWith } from "./translation.js";
 import { bindModelDownload } from "./model-card.js";
@@ -57,7 +58,7 @@ async function recognize(action) {
 }
 
 async function initialize() {
-  api = window.pywebview.api.ocr;
+  api = toolbox().ocr;
   const { size } = await api.configuration();
   refreshModel = bindModelDownload(page.querySelector(".model-card"), api, size, state => {
     modelState = state;
@@ -70,7 +71,7 @@ async function initialize() {
   editor.oninput = () => { message(); updateControls(); };
   el("copy").onclick = async () => {
     try {
-      await navigator.clipboard.writeText(editor.value);
+      await copyText(editor.value);
       status.textContent = "已复制全文";
     } catch {
       editor.focus();
@@ -94,5 +95,4 @@ async function initialize() {
 function start() {
   initialize().catch(error => message("图片识别工具初始化失败。" + (error.message || error)));
 }
-if (window.pywebview?.api) start();
-else window.addEventListener("pywebviewready", start, { once: true });
+whenReady(start);

@@ -1,3 +1,4 @@
+import { inBrowser, resultUrl, toolbox, whenReady } from "./runtime.js";
 import { downloadStages, renderModelCard } from "./model-card.js";
 
 const el = id => document.getElementById("synthesis-" + id);
@@ -21,6 +22,12 @@ function controls() {
 }
 
 async function loadAudio(version, size) {
+  if (inBrowser) {
+    el("player").src = resultUrl("synthesis", version);
+    el("result").hidden = false;
+    audioVersion = version;
+    return;
+  }
   const chunks = [];
   for (let offset = 0; offset < size;) {
     const encoded = await api.audio_chunk(version, offset);
@@ -53,6 +60,7 @@ async function refresh() {
   if (state.version && state.version !== audioVersion) await loadAudio(state.version, state.audioSize);
   controls();
   if (running(state.stage) || downloadStages.includes(state.stage)) timer = setTimeout(poll, 350);
+  else if (!document.getElementById("synthesis").hidden && !document.hidden) timer = setTimeout(poll, 1800);
 }
 
 async function poll() {
@@ -83,7 +91,7 @@ async function invoke(action) {
 }
 
 async function initialize() {
-  api = window.pywebview.api.synthesis;
+  api = toolbox().synthesis;
   config = await api.configuration();
   function picker(id, items) {
     const select = DesktopUIKit.createSelect({ id: "synthesis-" + id,
@@ -96,11 +104,15 @@ async function initialize() {
   el("text").maxLength = config.maxChars;
   el("instruction").maxLength = config.maxInstruction;
   await refresh();
+  const page = document.getElementById("synthesis");
+  const visible = () => { if (!page.hidden && !document.hidden) poll(); };
+  new MutationObserver(visible).observe(page, { attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("visibilitychange", visible);
   el("text").oninput = controls;
   el("run").onclick = () => invoke(() => api.synthesize(el("text").value, voice.getValue(),
     language.getValue(), el("instruction").value));
-  el("stop").onclick = () => invoke(() => api.cancel());
-  el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel() : api.download());
+  el("stop").onclick = () => invoke(() => api.cancel(state.taskId));
+  el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel(state.taskId) : api.download());
   el("export").onclick = () => invoke(async () => {
     if (await api.export(audioVersion)) return "已导出 WAV";
   });
@@ -109,5 +121,4 @@ async function initialize() {
 function start() {
   initialize().catch(error => message("语音合成初始化失败。" + (error.message || error)));
 }
-if (window.pywebview?.api) start();
-else window.addEventListener("pywebviewready", start, { once: true });
+whenReady(start);

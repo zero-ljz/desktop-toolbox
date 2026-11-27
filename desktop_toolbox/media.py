@@ -8,7 +8,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 
-import webview
 
 from .file_import import clipboard_files
 from .media_ffmpeg import clip_range, input_args, inspect_media, plan_export
@@ -25,6 +24,7 @@ class MediaTool:
         self._folder = None
         self._notice = ""
         self._worker = None
+        self._task_id = 0
         self._processes = set()
         self._loading = self._cancelled = self._closed = False
 
@@ -32,7 +32,7 @@ class MediaTool:
         with self._lock:
             return {"items": [item.copy() for item in self._items.values()],
                     "folder": str(self._folder or ""), "notice": self._notice,
-                    "loading": self._loading, "running": self._worker is not None,
+                    "loading": self._loading, "running": self._worker is not None, "taskId": self._task_id,
                     "engine": self._engine.status()}
 
     def download_engine(self):
@@ -77,7 +77,9 @@ class MediaTool:
             return data
 
     def choose_files(self):
-        paths = self._dialog(webview.FileDialog.OPEN, allow_multiple=True)
+        from webview import FileDialog
+
+        paths = self._dialog(FileDialog.OPEN, allow_multiple=True)
         if paths:
             self._add_files(paths)
 
@@ -124,7 +126,9 @@ class MediaTool:
             self._items.pop(key, None)
 
     def choose_folder(self):
-        selected = self._dialog(webview.FileDialog.FOLDER)
+        from webview import FileDialog
+
+        selected = self._dialog(FileDialog.FOLDER)
         if selected:
             with self._lock:
                 self._idle()
@@ -142,6 +146,10 @@ class MediaTool:
                 os.startfile(Path(output).parent)
 
     def preview(self, key, settings):
+        data = self._preview_bytes(key, settings)
+        return "data:video/mp4;base64," + base64.b64encode(data).decode("ascii")
+
+    def _preview_bytes(self, key, settings):
         with self._lock:
             self._idle()
             item = self._items[key]
@@ -155,8 +163,7 @@ class MediaTool:
                      "-crf", "26", "-maxrate", "700k", "-bufsize", "1400k"]
         args += ["-map", "0:a:0?", "-c:a", "aac", "-ac", "2", "-b:a", "96k",
                  "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"]
-        data = self._capture(args)
-        return "data:video/mp4;base64," + base64.b64encode(data).decode("ascii")
+        return self._capture(args)
 
     def start(self, options, settings):
         with self._lock:
@@ -164,6 +171,7 @@ class MediaTool:
             if not self._items:
                 raise ValueError("请先添加文件。")
             self._cancelled = False
+            self._task_id += 1
             for item in self._items.values():
                 item.update(state="queued", detail="", output="", progress=0)
             self._worker = threading.Thread(target=self._run, args=(options, settings),
@@ -227,8 +235,10 @@ class MediaTool:
                 saved = folder / publish_file(output, name)
                 item.update(state="done", progress=100, detail=plan.description, output=str(saved))
 
-    def cancel(self):
+    def cancel(self, task_id=None):
         with self._lock:
+            if task_id is not None and self._task_id != task_id:
+                raise ValueError("转换任务已更换，请刷新。")
             self._cancelled = True
             for proc in self._processes:
                 if proc.poll() is None:

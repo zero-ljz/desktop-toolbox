@@ -5,7 +5,6 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import numpy as np
-import webview
 from PIL import Image, ImageFilter, ImageOps
 
 from . import model
@@ -121,7 +120,9 @@ class RemovalTool(ModelTask):
             raise ValueError("图片已更换，请重新选择。")
 
     def open_file(self):
-        files = self._dialog(webview.FileDialog.OPEN, file_types=("图片 (*.png;*.jpg;*.jpeg)",))
+        from webview import FileDialog
+
+        files = self._dialog(FileDialog.OPEN, file_types=("图片 (*.png;*.jpg;*.jpeg)",))
         if files:
             return self.import_files(files)
 
@@ -177,20 +178,26 @@ class RemovalTool(ModelTask):
                 raise ValueError("没有可撤销的消除操作。")
             return self._show(self._previous, self._name, None, self._edit_count - 1)
 
-    def export(self, version):
+    def _export_image(self, version):
         with self._edit_lock:
             self._require_image(version)
             if not self._edit_count:
                 raise ValueError("请先消除选区。")
-            files = self._dialog(webview.FileDialog.SAVE, file_types=("PNG (*.png)",),
-                                 save_filename=f"{Path(self._name).stem}-已消除.png")
-            if not files:
-                return False
-            path = Path(files[0])
-            if path.suffix.lower() != ".png":
-                raise ValueError("请使用 .png 扩展名保存。")
-            with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as out:
-                self._image.save(out, "PNG")
-                out.close()
-                Path(out.name).replace(path)
-            return True
+            return f"{Path(self._name).stem}-已消除.png", self._image
+
+    def export(self, version):
+        name, image = self._export_image(version)
+        from webview import FileDialog
+
+        files = self._dialog(FileDialog.SAVE, file_types=("PNG (*.png)",),
+                             save_filename=name)
+        if not files:
+            return False
+        path = Path(files[0])
+        if path.suffix.lower() != ".png":
+            raise ValueError("请使用 .png 扩展名保存。")
+        with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as out:
+            image.save(out, "PNG")
+            out.close()
+            Path(out.name).replace(path)
+        return True

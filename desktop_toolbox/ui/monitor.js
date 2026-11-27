@@ -1,3 +1,4 @@
+import { toolbox, whenReady } from "./runtime.js";
 import { bytes } from "./format-size.js";
 import { loadAverage, renderDetails } from "./monitor-details.js";
 
@@ -162,7 +163,7 @@ function render(data) {
 }
 
 function active() {
-  return !page.hidden && !document.hidden && !paused && window.pywebview?.api;
+  return !page.hidden && !document.hidden && !paused && toolbox();
 }
 
 function status(text, state) {
@@ -177,7 +178,7 @@ async function sample() {
   const started = performance.now();
   const request = generation;
   try {
-    const data = await window.pywebview.api.system_snapshot();
+    const data = await toolbox().system_snapshot();
     if (request === generation && active()) {
       render(data);
       status("实时采样", "live");
@@ -225,5 +226,4 @@ function initialize() {
   synchronize();
 }
 
-if (window.pywebview?.api) initialize();
-else window.addEventListener("pywebviewready", initialize, { once: true });
+whenReady(initialize);

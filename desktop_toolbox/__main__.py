@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import sys
@@ -5,9 +6,28 @@ from functools import partial
 from pathlib import Path
 
 
-def main(model_dir=None):
+def main(model_dir=None, argv=None):
     if sys.version_info[:2] != (3, 12):
         raise SystemExit("请使用 Python 3.12 启动桌面工具箱。")
+
+    parser = argparse.ArgumentParser(description="桌面工具箱")
+    parser.add_argument("--web", action="store_true", help="独立运行网页服务")
+    parser.add_argument("--host", default="127.0.0.1", help="网页服务监听地址")
+    parser.add_argument("--port", type=int, default=8765, help="网页服务端口，0 为自动选择")
+    parser.add_argument("--certfile", help="HTTPS 证书链文件")
+    parser.add_argument("--keyfile", help="HTTPS 私钥文件")
+    parser.add_argument("--open-browser", action="store_true", help="启动后打开系统浏览器")
+    options = parser.parse_args(argv)
+    if options.web:
+        if bool(options.certfile) != bool(options.keyfile):
+            parser.error("--certfile 和 --keyfile 须同时提供。")
+        if not 0 <= options.port <= 65535:
+            parser.error("端口必须在 0 至 65535 之间。")
+        from .web import run_web
+        try:
+            return run_web(model_dir, options)
+        except OSError as exc:
+            parser.exit(1, f"网页服务启动失败：{exc}\n")
 
     if sys.platform == "linux":
         os.environ["QT_API"] = "pyside6"
@@ -19,6 +39,8 @@ def main(model_dir=None):
     caption = (lambda theme: set_caption_theme(window, theme)) if sys.platform == "win32" else None
     api = ToolboxAPI(model_dir=model_dir, on_theme_change=caption,
                      file_dialog=lambda *args, **kwargs: window.create_file_dialog(*args, **kwargs))
+    from .web import BrowserAccess
+    api.browser = BrowserAccess(api)
     page = Path(__file__).with_name("ui") / "index.html"
     window = webview.create_window(
         "桌面工具箱", str(page), js_api=api,
@@ -38,7 +60,14 @@ def main(model_dir=None):
         for zone in window.dom.get_elements("[data-file-drop]"):
             zone.on("drop", DOMEventHandler(partial(deliver, zone.id), prevent_default=True))
 
-    window.events.closing += api._close
+    def close():
+        api.browser._close()
+        try:
+            api._close()
+        finally:
+            api.browser._uploads.close()
+
+    window.events.closing += close
     window.events.loaded += bind_file_drop
     if caption:
         window.events.shown += lambda: caption(api.get_theme())

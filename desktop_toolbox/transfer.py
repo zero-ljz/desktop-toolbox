@@ -8,7 +8,6 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import segno
-import webview
 from PIL import Image
 
 from .file_import import clipboard_content
@@ -47,6 +46,7 @@ class TransferTool:
         self._uploads = True
         self._files = {}
         self._jobs = {}
+        self._received_files = {}
         self._connections = {}
         self._drop_notice = ""
 
@@ -95,7 +95,9 @@ class TransferTool:
                 server.server_close()
 
     def choose_files(self):
-        paths = self._dialog(webview.FileDialog.OPEN, allow_multiple=True)
+        from webview import FileDialog
+
+        paths = self._dialog(FileDialog.OPEN, allow_multiple=True)
         if paths:
             self._add_files(paths)
 
@@ -146,17 +148,21 @@ class TransferTool:
             self._uploads = bool(enabled)
 
     def choose_folder(self):
-        selected = self._dialog(webview.FileDialog.FOLDER)
+        from webview import FileDialog
+
+        selected = self._dialog(FileDialog.FOLDER)
         if selected:
-            folder = Path(selected[0])
-            with self._lock:
-                self._folder_setting.parent.mkdir(parents=True, exist_ok=True)
-                with NamedTemporaryFile(dir=self._folder_setting.parent, mode="w", encoding="utf-8",
-                                        delete_on_close=False) as temp:
-                    temp.write(str(folder))
-                    temp.close()
-                    Path(temp.name).replace(self._folder_setting)
-                self._folder = folder
+            self._set_folder(Path(selected[0]))
+
+    def _set_folder(self, folder):
+        with self._lock:
+            self._folder_setting.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=self._folder_setting.parent, mode="w", encoding="utf-8",
+                                    delete_on_close=False) as temp:
+                temp.write(str(folder))
+                temp.close()
+                Path(temp.name).replace(self._folder_setting)
+            self._folder = folder
 
     def open_folder(self):
         with self._lock:
@@ -173,6 +179,7 @@ class TransferTool:
 
     def clear_history(self):
         with self._lock:
+            self._received_files.clear()
             self._jobs = {key: job for key, job in self._jobs.items() if key in self._connections}
 
     def _manifest(self):
@@ -182,9 +189,9 @@ class TransferTool:
                 for key, item in self._files.items()
             ]}
 
-    def _source(self, key):
+    def _source(self, key, *, received=False):
         with self._lock:
-            item = self._files.get(key)
+            item = (self._received_files if received else self._files).get(key)
             if not item:
                 raise TransferError(404, "文件已撤下，请刷新列表。")
             if "data" in item:
@@ -214,6 +221,7 @@ class TransferTool:
             completed = [k for k in self._jobs if k not in self._connections]
             for old in completed[:-99]:
                 del self._jobs[old]
+                self._received_files.pop(old, None)
             return key, self._folder
 
     def _progress(self, key, count):
@@ -228,7 +236,9 @@ class TransferTool:
                 raise TransferError(409, "传输已取消。")
             job = self._jobs[key]
             if temp is not None:
+                info = temp.stat()
                 job["name"] = publish_file(temp, job["name"])
+                self._received_files[key] = {"path": temp.with_name(job["name"]), "stat": info}
             job.update(state="failed" if error else "done", error=error)
             del self._connections[key]
             return job["name"]

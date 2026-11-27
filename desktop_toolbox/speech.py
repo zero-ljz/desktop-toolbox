@@ -5,7 +5,6 @@ import subprocess
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
-import webview
 
 from . import model
 from .file_import import clipboard_files, single_file
@@ -55,7 +54,9 @@ class SpeechTool(ModelTask):
                     "segments": self._segments[offset:], "engine": self._engine.status("ffmpeg")}
 
     def open_file(self, language):
-        files = self._dialog(webview.FileDialog.OPEN, file_types=(MEDIA_FILTER, "所有文件 (*.*)"))
+        from webview import FileDialog
+
+        files = self._dialog(FileDialog.OPEN, file_types=(MEDIA_FILTER, "所有文件 (*.*)"))
         if files:
             self.import_files(files, language)
 
@@ -157,15 +158,30 @@ class SpeechTool(ModelTask):
         if worker:
             worker.join()
 
-    def export(self, kind):
+    def _export_text(self, kind, session=None):
         if kind not in ("txt", "srt"):
             raise ValueError("请选择 TXT 或 SRT 格式。")
         with self._lock:
+            if session is not None and session != self._session:
+                raise ValueError("转写结果已更换，请刷新。")
             if not self._segments:
                 raise ValueError("暂无可导出的转写结果。")
             name = self._state.get("export_name") or Path(self._state["name"]).stem
             segments = self._segments.copy()
-        files = self._dialog(webview.FileDialog.SAVE, save_filename=f"{name}.{kind}",
+        lines = []
+        for index, segment in enumerate(segments, 1):
+            if kind == "srt":
+                if index > 1:
+                    lines.append("")
+                lines.extend((str(index), f"{srt_time(segment['start'])} --> {srt_time(segment['end'])}"))
+            lines.append(segment["text"])
+        return f"{name}.{kind}", "\n".join(lines) + "\n"
+
+    def export(self, kind, session=None):
+        name, text = self._export_text(kind, session)
+        from webview import FileDialog
+
+        files = self._dialog(FileDialog.SAVE, save_filename=name,
                              file_types=(f"{kind.upper()} (*.{kind})",))
         if not files:
             return False
@@ -173,12 +189,7 @@ class SpeechTool(ModelTask):
         if path.suffix.lower() != "." + kind:
             raise ValueError(f"请使用 .{kind} 扩展名保存。")
         with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete_on_close=False) as out:
-            for index, segment in enumerate(segments, 1):
-                if kind == "srt":
-                    if index > 1:
-                        out.write("\n")
-                    out.write(f"{index}\n{srt_time(segment['start'])} --> {srt_time(segment['end'])}\n")
-                out.write(segment["text"] + "\n")
+            out.write(text)
             out.close()
             Path(out.name).replace(path)
         return True

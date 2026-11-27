@@ -1,3 +1,4 @@
+import { copyText, inBrowser, toolbox, whenReady } from "./runtime.js";
 import { bytes } from "./format-size.js";
 
 const page = document.getElementById("storage");
@@ -47,6 +48,7 @@ async function refresh() {
   try {
     const next = await api.view(revision, folder, mode, kind, pageIndex);
     if (request !== generation || page.hidden || next.stage === "idle") return;
+    if (revision !== next.revision) { selected = null; choosing = false; }
     data = next;
     revision = data.revision;
     folder = data.trail.at(-1).id;
@@ -61,7 +63,7 @@ async function refresh() {
       }
     }
   } finally {
-    if (request === generation && !page.hidden && revision && (!data || data.stage === "scanning")) timer = setTimeout(refresh, 700);
+    if (request === generation && !page.hidden) timer = setTimeout(refresh, data?.stage === "scanning" ? 700 : 2200);
   }
 }
 
@@ -90,7 +92,14 @@ async function act(action) {
 }
 
 async function start(source) {
-  const next = await api.start(source);
+  let next;
+  if (inBrowser && source === "folder") {
+    const path = window.prompt("输入工具箱主机上的文件夹绝对路径");
+    if (!path) return;
+    next = await api.start(source, path);
+  } else {
+    next = await api.start(source);
+  }
   if (next == null) return;
   revision = next;
   choosing = false;
@@ -268,10 +277,11 @@ el("sources").onclick = event => {
   const source = event.target.closest("[data-source]")?.dataset.source;
   if (source) act(() => start(source));
 };
-el("stop").onclick = () => act(() => api.stop());
+el("stop").onclick = () => act(() => api.stop(revision));
 el("again").onclick = () => act(() => start("again"));
 el("change").onclick = () => { choosing = !choosing; controls(); };
-el("reveal").onclick = () => act(() => api.reveal(revision, selected?.id ?? folder));
+if (inBrowser) el("reveal").textContent = "复制主机路径";
+el("reveal").onclick = () => act(() => inBrowser ? copyText(el("selected").textContent) : api.reveal(revision, selected?.id ?? folder));
 el("modes").onchange = event => { mode = event.target.value; browse(folder); };
 el("prev").onclick = () => browse(folder, pageIndex - 1);
 el("next").onclick = () => browse(folder, pageIndex + 1);
@@ -284,7 +294,7 @@ page.querySelector(".storage-grid").addEventListener("mouseover", highlight);
 page.querySelector(".storage-grid").addEventListener("mouseleave", highlight);
 
 function initialize() {
-  api = window.pywebview.api.disk_analyzer;
+  api = toolbox().disk_analyzer;
   controls();
   new ResizeObserver(drawMap).observe(el("map"));
   new MutationObserver(() => {
@@ -293,5 +303,4 @@ function initialize() {
   }).observe(page, { attributes: true, attributeFilter: ["hidden"] });
   refresh();
 }
-if (window.pywebview?.api) initialize();
-else window.addEventListener("pywebviewready", initialize, { once: true });
+whenReady(initialize);

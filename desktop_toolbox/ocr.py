@@ -2,7 +2,6 @@ import base64
 import threading
 from io import BytesIO
 
-import webview
 
 from . import model
 from .file_import import input_image
@@ -28,7 +27,9 @@ class ImageTextTool(ModelTask):
 
     def open_file(self):
         self._require_models()
-        files = self._dialog(webview.FileDialog.OPEN, file_types=("图片 (*.png;*.jpg;*.jpeg)",))
+        from webview import FileDialog
+
+        files = self._dialog(FileDialog.OPEN, file_types=("图片 (*.png;*.jpg;*.jpeg)",))
         if files:
             return self.import_files(files)
 

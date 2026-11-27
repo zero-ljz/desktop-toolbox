@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>桌面工具箱</title>
+  <link rel="icon" href="vendor/fluent-icons/toolbox.svg">
   <link rel="stylesheet" href="vendor/ui.css">
   <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="app.css">
@@ -106,6 +107,7 @@
             <button id="speech-link-start" class="btn btn-primary" type="submit">开始转写</button>
           </form>
         </div>
+        <p class="setting-desc" id="speech-mic-note" hidden>在此设备录音需要 HTTPS 或本机 localhost，也可选择音频文件。</p>
         <p id="speech-error" class="message" role="alert" hidden></p>
         <section class="section-card speech-result" aria-labelledby="speech-result-title">
           <div class="speech-result-head">
@@ -231,7 +233,7 @@
           </div>
           <video id="media-player" controls playsinline hidden aria-label="片段预览"></video>
           <p id="media-hint" class="media-muted"></p>
-          <div class="media-folder"><span class="media-muted">保存到</span><strong id="media-folder">各源文件所在目录</strong>
+          <div class="media-folder" data-desktop-only><span class="media-muted">保存到</span><strong id="media-folder">各源文件所在目录</strong>
             <button type="button" id="media-choose" class="quiet">更改目录</button>
           </div>
         </fieldset>
@@ -332,6 +334,7 @@
       </section>
       <section class="ds-page" id="transfer" data-tool-icon="share" aria-labelledby="transfer-title" hidden>
         <h1 id="transfer-title" tabindex="-1">局域网文件互传</h1>
+          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
         <section class="section-card transfer-card" aria-labelledby="transfer-connect-title">
           <div class="transfer-head">
             <h2 id="transfer-connect-title">设备连接</h2>
@@ -380,7 +383,7 @@
               <strong id="transfer-folder" dir="auto"></strong>
               <div class="transfer-controls">
                 <button id="transfer-choose" class="btn" type="button" disabled>更改目录</button>
-                <button id="transfer-open" class="quiet" type="button" disabled>打开目录</button>
+                <button data-desktop-only id="transfer-open" class="quiet" type="button" disabled>打开目录</button>
               </div>
             </div>
           </section>
@@ -397,6 +400,7 @@
         <header class="monitor-header">
           <div>
             <h1 id="monitor-title" tabindex="-1">系统资源监控</h1>
+          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
             <p id="monitor-host" class="monitor-meta">正在读取本机信息…</p>
           </div>
           <div class="monitor-controls">
@@ -456,6 +460,7 @@
       <section class="ds-page" id="storage" data-tool-icon="hard-drive" aria-labelledby="storage-title" hidden>
         <header class="storage-head">
           <h1 id="storage-title" tabindex="-1">磁盘空间分析器</h1>
+          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
           <div id="storage-actions" hidden>
             <button class="btn" type="button" id="storage-stop" hidden>停止扫描</button>
             <button class="btn" type="button" id="storage-again">重新扫描</button>
@@ -520,6 +525,20 @@
             </div>
           </div>
         </div>
+        <section class="section-card" id="browser-access" data-desktop-only>
+          <h2>浏览器访问</h2>
+          <div class="browser-actions"><button type="button" class="btn" id="browser-open">在浏览器中打开</button></div>
+          <div class="browser-actions">
+            <label for="browser-address">局域网地址</label><select id="browser-address"></select>
+            <button type="button" class="btn" id="browser-share">允许局域网访问</button>
+          </div>
+          <div id="browser-pairing" hidden>
+            <img id="browser-qr" alt="扫码打开并配对工具箱">
+            <p><span id="browser-link"></span> · 配对码 <strong id="browser-code"></strong></p>
+          </div>
+          <div class="setting-desc">配对设备可操作同一个工具箱，查看主机任务、结果和磁盘。</div>
+          <p class="message" role="alert" id="browser-error" hidden></p>
+        </section>
         <p class="message" role="alert" id="theme-error" hidden></p>
       </section>
       <section class="ds-page" id="about" aria-labelledby="about-title" hidden>

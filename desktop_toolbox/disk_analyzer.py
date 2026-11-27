@@ -12,7 +12,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import psutil
-import webview
 
 from .disk_allocation import allocated_bytes
 from .process_env import external_environment
@@ -63,7 +62,9 @@ class DiskAnalyzer:
 
     def start(self, source):
         if source == "folder":
-            picked = self._dialog(webview.FileDialog.FOLDER)
+            from webview import FileDialog
+
+            picked = self._dialog(FileDialog.FOLDER)
             if not picked:
                 return None
             root = Path(picked[0])
@@ -78,6 +79,9 @@ class DiskAnalyzer:
             root = self._root
         else:
             raise ValueError("请选择扫描位置。")
+        return self._start_folder(root)
+
+    def _start_folder(self, root):
         root = root.resolve(strict=True)
         if not root.is_dir():
             raise ValueError("所选位置不是文件夹。")
@@ -120,8 +124,11 @@ class DiskAnalyzer:
             ).start()
             return self._revision
 
-    def stop(self):
-        self._cancel.set()
+    def stop(self, revision=None):
+        with self._lock:
+            if revision is not None and revision != self._revision:
+                raise ValueError("扫描任务已更换，请刷新。")
+            self._cancel.set()
 
     def _scan(self, root, temp_path):
         stack = []

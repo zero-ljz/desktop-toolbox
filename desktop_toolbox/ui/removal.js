@@ -1,3 +1,4 @@
+import { toolbox, whenReady } from "./runtime.js";
 import { bindFileImport } from "./file-import.js";
 import { bindModelDownload } from "./model-card.js";
 
@@ -151,7 +152,7 @@ function finishStroke(event) {
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = finishStroke;
 
 async function initialize() {
-  api = window.pywebview.api.removal;
+  api = toolbox().removal;
   const { size } = await api.configuration();
   refreshModel = bindModelDownload(page.querySelector(".model-card"), api, size, state => {
     ready = state.ready;
@@ -194,5 +195,4 @@ async function initialize() {
 function start() {
   initialize().catch(error => message("图片消除工具初始化失败。" + (error.message || error)));
 }
-if (window.pywebview?.api) start();
-else window.addEventListener("pywebviewready", start, { once: true });
+whenReady(start);

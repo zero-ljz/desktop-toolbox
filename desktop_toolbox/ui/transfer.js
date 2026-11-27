@@ -1,3 +1,4 @@
+import { copyText, downloadResult, inBrowser, toolbox, whenReady } from "./runtime.js";
 import { bindFileImport } from "./file-import.js";
 import { formatBytes } from "./transfer-client/format.js";
 
@@ -74,10 +75,11 @@ function render(next) {
     row.querySelector("small").textContent = [direction + " " + job.peer, size, labels[job.state], job.error]
       .filter(Boolean).join(" · ");
     const button = row.querySelector("button");
-    button.textContent = "取消";
-    button.hidden = job.state !== "active";
+    const received = inBrowser && job.state === "done" && job.direction === "receive";
+    button.textContent = received ? "下载" : "取消";
+    button.hidden = !received && job.state !== "active";
     button.disabled = busy;
-    button.onclick = () => act(() => api.cancel(job.id));
+    button.onclick = () => act(() => received ? downloadResult("transfer", job.id) : api.cancel(job.id));
     let bar = row.querySelector("progress");
     if (job.state === "active") {
       if (!bar) {
@@ -135,7 +137,7 @@ async function networks() {
 }
 
 function initialize() {
-  api = window.pywebview.api.transfer;
+  api = toolbox().transfer;
   const visit = () => {
     if (page.hidden) {
       clearTimeout(timer);
@@ -149,12 +151,16 @@ function initialize() {
   el("stop").onclick = () => act(() => api.stop());
   el("files").onclick = () => act(() => api.choose_files());
   el("uploads").onchange = () => act(() => api.set_uploads(el("uploads").checked));
-  el("choose").onclick = () => act(() => api.choose_folder());
+  el("choose").onclick = () => act(() => {
+    if (!inBrowser) return api.choose_folder();
+    const name = window.prompt("保存到主机的 Downloads 目录下。输入接收子目录名称：", "桌面工具箱接收");
+    if (name) return api.receive_folder(name);
+  });
   el("open").onclick = () => act(() => api.open_folder());
   el("clear").onclick = () => act(() => api.clear_history());
   el("copy").onclick = async () => {
     try {
-      await navigator.clipboard.writeText(el("url").value);
+      await copyText(el("url").value);
       el("copy").textContent = "已复制";
       setTimeout(() => { el("copy").textContent = "复制链接"; }, 1500);
     } catch {
@@ -166,5 +172,4 @@ function initialize() {
   visit();
 }
 
-if (window.pywebview?.api) initialize();
-else window.addEventListener("pywebviewready", initialize, { once: true });
+whenReady(initialize);

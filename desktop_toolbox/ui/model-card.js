@@ -31,6 +31,7 @@ export function renderModelCard(card, state, size, backend = "CPU") {
 export function bindModelDownload(card, api, size, onState, message) {
   const button = card.querySelector("button");
   let state, timer, pending = false;
+  const page = card.closest(".ds-page");
   function updateButton() {
     button.disabled = pending || !state || ["checking", "verifying"].includes(state.stage);
   }
@@ -45,6 +46,7 @@ export function bindModelDownload(card, api, size, onState, message) {
       onState(state);
       updateButton();
       if (downloadStages.includes(state.stage)) timer = setTimeout(refresh, 250);
+      else if (!page.hidden && !document.hidden) timer = setTimeout(refresh, 1800);
     } catch (error) {
       message(error.message || "暂时无法连接桌面应用，正在重试。");
       timer = setTimeout(refresh, 1500);
@@ -56,7 +58,7 @@ export function bindModelDownload(card, api, size, onState, message) {
     message();
     updateButton();
     try {
-      if (downloadStages.includes(state.stage)) await api.cancel();
+      if (downloadStages.includes(state.stage)) await api.cancel(state.taskId);
       else await api.download();
       await refresh();
     } catch (error) {
@@ -66,5 +68,8 @@ export function bindModelDownload(card, api, size, onState, message) {
       updateButton();
     }
   };
+  const visible = () => { if (!page.hidden && !document.hidden) refresh(); };
+  new MutationObserver(visible).observe(page, { attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("visibilitychange", visible);
   return refresh;
 }

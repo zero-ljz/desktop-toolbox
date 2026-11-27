@@ -1,3 +1,5 @@
+import { inBrowser } from "./runtime.js";
+
 // Keep dropped files and links from navigating the desktop WebView.
 for (const type of ["dragover", "drop"]) {
   window.addEventListener(type, event => {
@@ -18,7 +20,10 @@ export function bindFileImport(page, button, receive, receiveText) {
   zone.addEventListener("dragleave", event => {
     if (!zone.contains(event.relatedTarget)) zone.classList.remove("dragging");
   });
-  zone.addEventListener("drop", () => zone.classList.remove("dragging"));
+  zone.addEventListener("drop", event => {
+    zone.classList.remove("dragging");
+    if (inBrowser && available() && event.dataTransfer.files.length) receive([...event.dataTransfer.files]);
+  });
   zone.addEventListener("toolbox-files", event => {
     if (available()) receive(event.detail);
   });
@@ -26,7 +31,7 @@ export function bindFileImport(page, button, receive, receiveText) {
     if (!available()) return;
     if (event.clipboardData?.files.length) {
       event.preventDefault();
-      receive(null);
+      receive(inBrowser ? [...event.clipboardData.files] : null);
     } else if (receiveText && !event.target.closest?.("textarea, input, [contenteditable=true]")) {
       const text = event.clipboardData?.getData("text/plain");
       if (text) {
@@ -35,6 +40,7 @@ export function bindFileImport(page, button, receive, receiveText) {
       }
     }
   });
+  if (inBrowser) return;
   // Explorer and Finder can supply file paths only through the native clipboard.
   document.addEventListener("keydown", async event => {
     if (!available() || event.isComposing || event.repeat || event.altKey || event.shiftKey) return;

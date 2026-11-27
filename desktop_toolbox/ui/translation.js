@@ -1,3 +1,4 @@
+import { copyText, toolbox, whenReady } from "./runtime.js";
 import { downloadStages, renderModelCard } from "./model-card.js";
 
 const el = id => document.getElementById(id);
@@ -95,20 +96,24 @@ function schedulePoll() {
   clearTimeout(pollTimer);
   if ([...downloadStages, ...translationStages].includes(state.stage)) {
     pollTimer = window.setTimeout(poll, 180);
+  } else if (!el("translation").hidden && !document.hidden) {
+    pollTimer = window.setTimeout(poll, 1800);
   }
 }
 
 async function poll() {
   try {
-    render(await api.status());
+    const next = await api.status();
+    if (next.revision !== state.revision) render(next);
+    else schedulePoll();
   } catch (error) {
-    message("无法连接桌面应用，请重新启动。");
+    message("暂时无法连接工具箱，正在重试。");
     pollTimer = window.setTimeout(poll, 1500);
   }
 }
 
 async function initialize() {
-  api = window.pywebview.api;
+  api = toolbox();
   config = await api.configuration();
   input.maxLength = config.maxChars;
   const options = config.languages.map(([value, label]) => ({ value, label }));
@@ -125,6 +130,9 @@ async function initialize() {
   el("target-lang").setAttribute("aria-label", "目标语言");
   render(await api.status());
 
+  const visible = () => { if (!el("translation").hidden && !document.hidden) poll(); };
+  new MutationObserver(visible).observe(el("translation"), { attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("visibilitychange", visible);
   input.addEventListener("input", invalidateResult);
   el("clear").onclick = () => { input.value = ""; invalidateResult(); input.focus(); };
   el("swap").onclick = () => {
@@ -143,15 +151,15 @@ async function initialize() {
     input.focus();
   };
   translateButton.onclick = () => {
-    if (translationStages.includes(state.stage)) return invoke(() => api.cancel());
+    if (translationStages.includes(state.stage)) return invoke(() => api.cancel(state.taskId));
     return invoke(() => api.translate(input.value, source.getValue(), target.getValue()));
   };
   downloadButton.onclick = () => invoke(() =>
-    downloadStages.includes(state.stage) ? api.cancel() : api.download()
+    downloadStages.includes(state.stage) ? api.cancel(state.taskId) : api.download()
   );
   el("copy").onclick = async () => {
     try {
-      await navigator.clipboard.writeText(output.value);
+      await copyText(output.value);
       el("translation-status").textContent = "已复制译文";
     } catch {
       output.focus();
@@ -171,5 +179,4 @@ async function initialize() {
 function start() {
   initialize().catch(error => message("界面初始化失败。" + (error.message || error)));
 }
-if (window.pywebview?.api) start();
-else window.addEventListener("pywebviewready", start, { once: true });
+whenReady(start);

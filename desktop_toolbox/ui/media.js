@@ -1,3 +1,4 @@
+import { inBrowser, toolbox, whenReady } from "./runtime.js";
 import { bindFileImport } from "./file-import.js";
 import { formatBytes } from "./transfer-client/format.js";
 import { downloadingFFmpeg, renderFFmpegCard } from "./ffmpeg-card.js";
@@ -45,6 +46,7 @@ function clearPreview() {
   const player = el("player");
   if (player.hasAttribute("src")) {
     player.pause();
+    if (player.src.startsWith("blob:")) URL.revokeObjectURL(player.src);
     player.removeAttribute("src");
     player.load();
   }
@@ -120,7 +122,7 @@ function addRow(file) {
   const info = document.createElement("div");
   const name = document.createElement("strong");
   name.textContent = file.name;
-  name.title = file.path;
+  name.title = inBrowser ? file.name : file.path;
   const meta = document.createElement("small");
   const video = file.video;
   meta.textContent = [video && (video.width + " × " + video.height + " " + video.codec_name.toUpperCase()),
@@ -131,7 +133,7 @@ function addRow(file) {
   progress.setAttribute("aria-label", file.name + " 导出进度");
   info.append(name, meta, detail, progress);
   row.append(info);
-  for (const [action, label] of [["open", "打开目录"], ["remove", "移除"]]) {
+  for (const [action, label] of [["open", inBrowser ? "下载结果" : "打开目录"], ["remove", "移除"]]) {
     const button = document.createElement("button");
     button.className = "quiet";
     button.type = "button";
@@ -159,7 +161,7 @@ function render(next) {
     progress.hidden = file.state !== "active";
     progress.value = file.progress;
     const status = file.state === "active" ? states.active + " " + file.progress + "%" : states[file.state];
-    row.querySelector("small:last-of-type").textContent = [status, file.detail, file.output].filter(Boolean).join(" · ");
+    row.querySelector("small:last-of-type").textContent = [status, file.detail, inBrowser ? "" : file.output].filter(Boolean).join(" · ");
     row.querySelector("[data-action=open]").hidden = !file.output;
   }
   for (const [key, row] of rows) {
@@ -212,7 +214,7 @@ async function act(label, action) {
 }
 
 function initialize() {
-  api = window.pywebview.api.media;
+  api = toolbox().media;
   el("download").onclick = () => act("正在处理下载…", () =>
     downloadingFFmpeg(state.engine.stage) ? api.pause_download() : api.download_engine());
   el("modes").onchange = showMode;
@@ -233,7 +235,10 @@ function initialize() {
   el("preview").onclick = () => act("正在生成预览…", async () => {
     const id = sourcePicker.getValue();
     const url = await api.preview(id, settings.get(id));
-    if (page.hidden || id !== sourcePicker.getValue()) return;
+    if (page.hidden || id !== sourcePicker.getValue()) {
+      if (inBrowser) URL.revokeObjectURL(url);
+      return;
+    }
     const player = el("player");
     player.src = url;
     player.hidden = false;
@@ -249,7 +254,7 @@ function initialize() {
     await api.start({ mode, format: formatPicker.getValue(), height: heightPicker.getValue(),
       size: size === "" ? null : Number(size), cut: cutPicker.getValue() }, Object.fromEntries(settings));
   });
-  el("stop").onclick = () => act("正在取消…", () => api.cancel());
+  el("stop").onclick = () => act("正在取消…", () => api.cancel(state.taskId));
   bindFileImport(page, el("files"), paths => act("正在读取文件…", () => api.import_files(paths)));
   new MutationObserver(() => {
     if (page.hidden) {
@@ -263,5 +268,4 @@ function initialize() {
   refresh();
 }
 
-if (window.pywebview?.api) initialize();
-else window.addEventListener("pywebviewready", initialize, { once: true });
+whenReady(initialize);

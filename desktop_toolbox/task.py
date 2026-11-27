@@ -13,7 +13,7 @@ class ModelTask:
         self._worker = None
         self._state = {
             "stage": "idle", "ready": False, "received": sum(self._received_sizes()),
-            "output": "", "error": "", "elapsed": 0, "revision": 0,
+            "taskId": 0, "output": "", "error": "", "elapsed": 0, "revision": 0,
         }
         if all(path.is_file() for path, _ in self._files):
             self._start("checking", self._check)
@@ -45,7 +45,7 @@ class ModelTask:
             if self._worker and self._worker.is_alive():
                 raise ValueError("已有任务正在运行。")
             self._cancel.clear()
-            self._update(stage=stage, error="", **fields)
+            self._update(stage=stage, taskId=self._state["taskId"] + 1, error="", **fields)
             self._worker = threading.Thread(target=self._run, args=(work,), daemon=True)
             self._worker.start()
             return self.status()
@@ -91,5 +91,8 @@ class ModelTask:
             sizes[index] = spec.size
         self._update(stage="idle", ready=True, received=self._size)
 
-    def cancel(self):
-        self._cancel.set()
+    def cancel(self, task_id=None):
+        with self._lock:
+            if task_id is not None and task_id != self._state["taskId"]:
+                raise ValueError("任务已更换，请刷新状态。")
+            self._cancel.set()
