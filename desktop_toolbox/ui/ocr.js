@@ -1,13 +1,12 @@
 import { openTranslationWith } from "./translation.js";
-import { downloadStages, renderModelCard } from "./model-card.js";
+import { bindModelDownload } from "./model-card.js";
 
 const el = id => document.getElementById("ocr-" + id);
 const page = document.getElementById("ocr");
 const editor = el("text");
 const status = el("status");
 let busy = false;
-let api, modelSize, modelState, pollTimer;
-let downloadPending = false;
+let api, modelState, refreshModel;
 
 function message(text = "") {
   el("error").textContent = text;
@@ -16,25 +15,8 @@ function message(text = "") {
 
 function updateControls() {
   el("paste").disabled = el("file").disabled = busy || !modelState?.ready;
-  el("download").disabled = downloadPending || !modelState || ["checking", "verifying"].includes(modelState.stage);
   editor.readOnly = busy || el("image").hidden;
   el("copy").disabled = el("translate").disabled = busy || !editor.value.trim();
-}
-
-async function refreshModel() {
-  clearTimeout(pollTimer);
-  try {
-    const state = await api.status();
-    if (modelState && state.revision < modelState.revision) return;
-    modelState = state;
-    renderModelCard(page.querySelector(".model-card"), state, modelSize);
-    if (state.error) message(state.error);
-    updateControls();
-    if (downloadStages.includes(state.stage)) pollTimer = setTimeout(refreshModel, 250);
-  } catch (error) {
-    message(error.message || "暂时无法连接桌面应用，正在重试。");
-    pollTimer = setTimeout(refreshModel, 1500);
-  }
 }
 
 function setZoom(zoomed) {
@@ -75,23 +57,11 @@ async function recognize(action) {
 
 async function initialize() {
   api = window.pywebview.api.ocr;
-  modelSize = (await api.configuration()).size;
-  el("download").onclick = async () => {
-    if (downloadPending) return;
-    downloadPending = true;
-    message();
+  const { size } = await api.configuration();
+  refreshModel = bindModelDownload(page.querySelector(".model-card"), api, size, state => {
+    modelState = state;
     updateControls();
-    try {
-      if (downloadStages.includes(modelState.stage)) await api.cancel();
-      else await api.download();
-      await refreshModel();
-    } catch (error) {
-      message(error.message || String(error));
-    } finally {
-      downloadPending = false;
-      updateControls();
-    }
-  };
+  }, message);
   const paste = () => recognize(() => api.paste());
   el("paste").onclick = paste;
   el("file").onclick = () => recognize(() => api.open_file());

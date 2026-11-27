@@ -15,6 +15,7 @@
   <script type="module" src="translation.js"></script>
   <script type="module" src="speech.js"></script>
   <script type="module" src="ocr.js"></script>
+  <script type="module" src="removal.js"></script>
 </head>
 <body class="ds-settings">
   <div class="app-container">
@@ -163,6 +164,54 @@
           </div>
         </section>
       </section>
+      <section class="ds-page" id="removal" data-tool-icon="&#xE75C;" aria-labelledby="removal-title" hidden>
+        <h1 id="removal-title" tabindex="-1">图片物体消除</h1>
+        <div class="section-card removal-editor">
+          <div class="removal-toolbar">
+            <button class="btn" id="removal-file" type="button" disabled><span class="icon" aria-hidden="true">&#xE8E5;</span> 打开图片</button>
+            <div class="segmented-control" role="radiogroup" aria-label="选区工具" id="removal-modes">
+              <label><input type="radio" name="removal-mode" value="person" checked disabled><span>点选人物</span></label>
+              <label><input type="radio" name="removal-mode" value="brush" disabled><span>画笔补选</span></label>
+              <label><input type="radio" name="removal-mode" value="erase" disabled><span>橡皮擦</span></label>
+            </div>
+            <label class="removal-brush" id="removal-brush-label" hidden>笔径
+              <input type="range" id="removal-brush" min="3" max="90" value="24">
+              <output for="removal-brush">24 px</output>
+            </label>
+          </div>
+          <div class="removal-stage" id="removal-stage">
+            <p id="removal-placeholder">打开 PNG 或 JPEG 图片，点选人物或涂抹要消除的物体。</p>
+            <img id="removal-image" alt="正在编辑的图片" draggable="false" hidden>
+            <canvas id="removal-mask" aria-label="在图片上点选人物或涂抹选区" hidden></canvas>
+            <span id="removal-cursor" aria-hidden="true" hidden></span>
+          </div>
+          <div class="pane-foot removal-footer">
+            <span id="removal-name" dir="auto"></span>
+            <button class="quiet" id="removal-clear" type="button" disabled>清空选区</button>
+          </div>
+        </div>
+        <div class="actions removal-actions">
+          <button class="btn btn-primary" id="removal-run" type="button" disabled>消除选区</button>
+          <button class="btn" id="removal-undo" type="button" disabled>撤销消除</button>
+          <button class="btn" id="removal-export" type="button" disabled>导出 PNG</button>
+          <span class="speech-name" id="removal-status" role="status"></span>
+        </div>
+        <p id="removal-error" class="message" role="alert" hidden></p>
+        <section class="model-area" aria-labelledby="removal-model-heading">
+          <h2 id="removal-model-heading">本地模型</h2>
+          <div class="section-card model-card">
+            <div class="model-row">
+              <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <div class="model-info">
+                <strong lang="en">LaMa <span>·</span> RTMDet-Ins S</strong>
+                <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div>
+              </div>
+              <button class="btn" type="button" disabled>下载模型</button>
+            </div>
+            <progress class="progress-bar" aria-label="消除与人物分割模型下载进度" hidden></progress>
+          </div>
+        </section>
+      </section>
       <section class="ds-page" id="settings" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title" tabindex="-1">设置</h1>
         <div class="section-card">
@@ -183,7 +232,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">桌面工具箱</span>
-              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建。AI 翻译使用 Hy-MT2，语音转文字使用 Whisper，图片文字识别使用 RapidOCR。三项工具均在本机运行。</div>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建。翻译、语音转文字、图片文字识别和图片物体消除均在本机运行。</div>
             </div>
             <span class="setting-desc">版本 0.1.0</span>
           </div>

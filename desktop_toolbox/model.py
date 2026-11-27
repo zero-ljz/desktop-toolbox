@@ -26,6 +26,17 @@ WHISPER = ModelFile(
     "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
     "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin?download=true",
 )
+LAMA = ModelFile(
+    "lama_fp32.onnx", 208_044_816,
+    "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+    "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+)
+PERSON = ModelFile(
+    "rtmdet-ins_s_640x640.onnx", 43_236_976,
+    "9cd1787fbf3eb2bd64cc2d8154f41c036f5484b85599e1cbe0227a2dc5a4a08b",
+    "https://huggingface.co/tori29umai/rtmdet-ins-onnx-person-masks/resolve/"
+    "e5218e8d47d7c50077f27f9893a28e0ef2ad5656/models/s/rtmdet-ins_s_640x640.onnx",
+)
 OCR_BASE = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx"
 OCR = {
     "Det": ModelFile("PP-OCRv6_det_small.onnx", 9_929_594,

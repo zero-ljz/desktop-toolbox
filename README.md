@@ -1,6 +1,6 @@
 # Desktop Toolbox
 
-Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字和图片文字识别。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper 模型，图片文字识别使用 RapidOCR，两者均在本机 CPU 上运行。
+Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、图片文字识别和图片物体消除。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa，均在本机 CPU 上运行。
 
 ## 启动
 
@@ -14,7 +14,7 @@ uv run --locked python -m desktop_toolbox
 
 ## Windows x64 便携版
 
-将发布的 `.7z` 完整解压到可写目录，双击 `DesktopToolbox.exe`。便携版内含 Python 和推理运行库，使用系统的 Microsoft Edge WebView2 Runtime。翻译、语音和图片识别模型均可在对应工具内按需下载。模型保存在 EXE 旁的 `data\models\`，主题设置保存在 `data\theme.txt`。迁移时复制整个目录即可。
+将发布的 `.7z` 完整解压到可写目录，双击 `DesktopToolbox.exe`。便携版内含 Python 和推理运行库，使用系统的 Microsoft Edge WebView2 Runtime。各工具的模型均可在对应页面按需下载。模型保存在 EXE 旁的 `data\models\`，主题设置保存在 `data\theme.txt`。迁移时复制整个目录即可。
 
 在 Windows x64 构建机上安装 uv 和 7-Zip，在仓库根目录运行 `.\build.cmd`。脚本通过 PyInstaller 生成程序目录，再使用 7-Zip 的 LZMA2、Ultra 压缩级别和 64 MB 字典压缩。产物为 `dist\DesktopToolbox-<版本号>-windows-x64-portable.7z`，版本号取自 `pyproject.toml`。发布包仅包含程序及其运行依赖。
 
@@ -40,6 +40,14 @@ uv run --locked python -m desktop_toolbox
 1. 打开「图片文字识别」，首次使用时点击「下载模型」。文字检测、方向分类和文字识别三个文件合计 31.75 MB，支持暂停、续传和 SHA-256 校验。就绪后可断网使用。按 `Ctrl + V` 粘贴截图，或点击「打开图片」选择一张 PNG 或 JPEG。
 2. 对照左侧预览校对右侧文字。小字可点击「放大预览」查看。多栏图片的行序可能需要手动调整。
 3. 点击「复制全文」复制校对后的文字，或点击「送去翻译」填入 AI 翻译的原文框。选中一段文字时只发送选区，单次上限为 6000 个字符。
+
+## 图片物体消除
+
+1. 打开「图片物体消除」，首次使用时下载约 251 MB 的人物分割和背景修复模型，校验完成后可断网使用。
+2. 打开 PNG 或 JPEG 图片，在「点选人物」模式下点击人物身体，粉色选区会覆盖识别到的轮廓。可以继续点击其他人，用「画笔补选」覆盖漏选的衣物、随身物品或影子，也可以用「橡皮擦」去掉误选部分。消除其他物体时可直接涂抹。
+3. 点击「消除选区」预览结果。可继续编辑或撤销上一次消除。点击「导出 PNG」按原图尺寸另存。
+
+人物分割使用 RTMDet-Ins S（43.2 MB），背景修复使用 LaMa FP32（208 MB）。两个 ONNX 模型均标注 Apache-2.0 许可，下载时会校验 SHA-256。[人物分割模型](https://huggingface.co/tori29umai/rtmdet-ins-onnx-person-masks/tree/e5218e8d47d7c50077f27f9893a28e0ef2ad5656) · [LaMa 模型](https://huggingface.co/Carve/LaMa-ONNX/tree/c3c0c9e468934d62e79c329e35d82dd09ff8c444)
 
 ## 模型文件
 

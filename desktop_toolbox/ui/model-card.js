@@ -27,3 +27,44 @@ export function renderModelCard(card, state, size) {
   if (stage === "downloading") progress.value = received;
   else progress.removeAttribute("value");
 }
+
+export function bindModelDownload(card, api, size, onState, message) {
+  const button = card.querySelector("button");
+  let state, timer, pending = false;
+  function updateButton() {
+    button.disabled = pending || !state || ["checking", "verifying"].includes(state.stage);
+  }
+  async function refresh() {
+    clearTimeout(timer);
+    try {
+      const next = await api.status();
+      if (state && next.revision < state.revision) return;
+      state = next;
+      renderModelCard(card, state, size);
+      if (state.error) message(state.error);
+      onState(state);
+      updateButton();
+      if (downloadStages.includes(state.stage)) timer = setTimeout(refresh, 250);
+    } catch (error) {
+      message(error.message || "暂时无法连接桌面应用，正在重试。");
+      timer = setTimeout(refresh, 1500);
+    }
+  }
+  button.onclick = async () => {
+    if (pending || !state) return;
+    pending = true;
+    message();
+    updateButton();
+    try {
+      if (downloadStages.includes(state.stage)) await api.cancel();
+      else await api.download();
+      await refresh();
+    } catch (error) {
+      message(error.message || String(error));
+    } finally {
+      pending = false;
+      updateButton();
+    }
+  };
+  return refresh;
+}
