@@ -1,11 +1,11 @@
-"use strict";
+import { downloadStages, renderModelCard } from "./model-card.js";
 
 const el = id => document.getElementById(id);
 const input = el("input");
 const output = el("output");
 const translateButton = el("translate");
 const downloadButton = el("download");
-const downloadStages = ["connecting", "downloading", "verifying", "checking"];
+const modelCard = el("translation").querySelector(".model-card");
 const translationStages = ["loading", "translating"];
 let api, source, target, config, state;
 let pending = false;
@@ -40,27 +40,8 @@ function updateControls() {
 function render(snapshot) {
   if (state && snapshot.revision < state.revision) return;
   state = snapshot;
-  const { stage, received, ready } = state;
-  const active = downloadStages.includes(stage);
-  const percent = Math.floor(100 * Math.min(received, config.size) / config.size);
-  const modelLabels = {
-    connecting: "正在连接下载源…",
-    downloading: "正在下载 · " + percent + "% · " + (received / 1e9).toFixed(2) + " / 1.47 GB",
-    verifying: "下载完成，正在校验 SHA-256…",
-    checking: "正在校验本地模型…"
-  };
-  let status = ready ? "已就绪 · CPU 推理" : "首次使用需下载 1.47 GB";
-  if (!active && !ready && received > 0) status = "已保留 " + percent + "% · 可继续下载";
-  el("model-status").textContent = modelLabels[stage] || status;
-  el("model-dot").classList.toggle("ready", ready);
-  downloadButton.hidden = ready;
-  downloadButton.textContent = active ? "暂停下载" : (received ? "继续下载" : "下载模型");
-  if (["checking", "verifying"].includes(stage)) downloadButton.textContent = "校验中";
-  const progress = el("progress");
-  progress.hidden = !active;
-  progress.max = config.size;
-  if (stage === "downloading") progress.value = received;
-  else progress.removeAttribute("value");
+  const { stage } = state;
+  renderModelCard(modelCard, state, config.size);
 
   if (state.revision > discardThrough) {
     const labels = { loading: "正在加载模型…", translating: "正在翻译…", cancelled: "已停止翻译",

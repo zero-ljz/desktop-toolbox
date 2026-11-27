@@ -1,33 +1,25 @@
 import logging
 import os
-import threading
 import time
 from pathlib import Path
 
 from . import appearance, model
+from .speech import SpeechTool
+from .task import ModelTask
 from .translation import LANGUAGES, MAX_CHARS, Translator
 
 
-class ToolboxAPI:
-    def __init__(self, model_dir=None, on_theme_change=None):
+class ToolboxAPI(ModelTask):
+    def __init__(self, model_dir=None, on_theme_change=None, file_dialog=None):
         directory = model_dir or Path(os.environ["LOCALAPPDATA"]) / "desktop-toolbox" / "models"
-        self._path = directory / model.FILENAME
+        super().__init__(directory, model.TRANSLATION)
+        self.speech = SpeechTool(directory, file_dialog)
         self._theme_file = directory.parent / "theme.txt"
         self._on_theme_change = on_theme_change
         self._translator = Translator()
-        self._lock = threading.RLock()
-        self._cancel = threading.Event()
-        self._worker = None
-        part = self._path.with_suffix(".gguf.part")
-        self._state = {
-            "stage": "idle", "ready": False, "received": part.stat().st_size if part.is_file() else 0,
-            "output": "", "error": "", "elapsed": 0, "revision": 0,
-        }
-        if self._path.is_file():
-            self._start("checking", self._check)
 
     def configuration(self):
-        return {"languages": list(LANGUAGES.items()), "size": model.SIZE, "maxChars": MAX_CHARS}
+        return {"languages": list(LANGUAGES.items()), "size": self._spec.size, "maxChars": MAX_CHARS}
 
     def get_theme(self):
         return appearance.read_theme(self._theme_file)
@@ -39,50 +31,6 @@ class ToolboxAPI:
                 self._on_theme_change(theme)
             except Exception:
                 logging.getLogger(__name__).exception("更新窗口标题栏主题失败")
-
-    def status(self):
-        with self._lock:
-            return self._state.copy()
-
-    def _update(self, **fields):
-        with self._lock:
-            self._state.update(fields)
-            self._state["revision"] += 1
-
-    def _start(self, stage, work, **fields):
-        with self._lock:
-            if self._worker and self._worker.is_alive():
-                raise ValueError("已有任务正在运行。")
-            self._cancel.clear()
-            self._update(stage=stage, error="", **fields)
-            self._worker = threading.Thread(target=self._run, args=(work,), daemon=True)
-            self._worker.start()
-            return self.status()
-
-    def _run(self, work):
-        try:
-            work()
-        except model.Cancelled:
-            self._update(stage="paused" if not self.status()["ready"] else "cancelled", output="")
-        except Exception as exc:
-            self._update(stage="error", error=str(exc), output="")
-        finally:
-            with self._lock:
-                self._worker = None
-
-    def _check(self):
-        if not model.verified(self._path, self._cancel):
-            raise ValueError("现有模型未通过校验，请点击下载模型。")
-        self._update(stage="idle", ready=True, received=model.SIZE)
-
-    def download(self):
-        if self.status()["ready"]:
-            return self.status()
-        return self._start("connecting", self._download)
-
-    def _download(self):
-        model.install(self._path, self._cancel, self._update)
-        self._update(stage="idle", ready=True, received=model.SIZE)
 
     def translate(self, text, source, target):
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_CHARS:
@@ -103,8 +51,6 @@ class ToolboxAPI:
 
         return self._start("loading", run, output="", elapsed=0)
 
-    def cancel(self):
-        self._cancel.set()
-
     def _close(self):
         self.cancel()
+        self.speech.cancel()

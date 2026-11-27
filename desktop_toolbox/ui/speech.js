@@ -1,0 +1,139 @@
+import { downloadStages, renderModelCard } from "./model-card.js";
+
+const el = id => document.getElementById("speech-" + id);
+const card = document.querySelector("#speech .model-card");
+const jobStages = ["opening", "recording", "finishing", "decoding", "loading", "transcribing"];
+const segments = [];
+let api, config, picker, state, timer;
+let pending = false;
+
+function clock(seconds) {
+  const pad = n => String(n).padStart(2, "0");
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(pad).join(":");
+}
+
+function errorMessage(text = "") {
+  el("error").textContent = text;
+  el("error").hidden = !text;
+}
+
+function renderControls() {
+  const busy = jobStages.includes(state.stage);
+  const recording = state.stage === "recording";
+  const available = state.ready && !pending && !busy;
+  el("file").disabled = !available;
+  el("lang").disabled = !available;
+  el("mic").disabled = recording ? pending : !available;
+  el("mic-label").textContent = recording ? "结束录音并转写" : "开始录音";
+  el("stop").hidden = !busy;
+  el("stop").disabled = pending;
+  el("stop").textContent = recording ? "取消录音" : "停止转写";
+  el("download").disabled = pending || ["checking", "verifying"].includes(state.stage);
+  for (const id of ["copy", "txt", "srt"]) el(id).disabled = pending || busy || !segments.length;
+  document.querySelector('.sidebar-item[aria-controls="speech"]')?.classList.toggle("is-recording", recording);
+}
+
+function render(snapshot) {
+  if (state && snapshot.revision < state.revision) return;
+  if (!state || state.session !== snapshot.session) {
+    segments.length = 0;
+    el("segments").replaceChildren();
+  }
+  state = snapshot;
+  const scroll = el("scroll");
+  const atEnd = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 16;
+  const fragment = document.createDocumentFragment();
+  // A poll and a button response may carry overlapping slices of the same session.
+  for (const segment of snapshot.segments.slice(segments.length - snapshot.offset)) {
+    segments.push(segment);
+    const row = document.createElement("li");
+    const time = document.createElement("time");
+    time.dateTime = "PT" + segment.start / 1000 + "S";
+    time.textContent = clock(Math.floor(segment.start / 1000));
+    const text = document.createElement("span");
+    text.dir = "auto";
+    text.textContent = segment.text;
+    row.append(time, text);
+    fragment.append(row);
+  }
+  el("segments").append(fragment);
+  el("placeholder").hidden = segments.length > 0;
+  el("placeholder").textContent = jobStages.includes(state.stage) ? "正在等待转写结果…" :
+    (state.stage === "done" ? "未识别到语音。" : "选择音视频文件，或使用麦克风录音。");
+  if (atEnd) scroll.scrollTop = scroll.scrollHeight;
+  const labels = {
+    opening: "正在打开音频…", recording: "正在录音 · " + clock(state.seconds || 0),
+    finishing: "正在结束录音…", decoding: "正在读取音轨…", loading: "正在加载语音模型…",
+    transcribing: segments.length ? `正在转写 · 已识别 ${segments.length} 段` : "正在转写…",
+    cancelled: segments.length ? `已停止 · 保留 ${segments.length} 段` : "已停止",
+    done: `已完成 · ${segments.length} 段 · ${state.elapsed} 秒`
+  };
+  el("status").textContent = labels[state.stage] || "";
+  el("name").textContent = state.name || "";
+  errorMessage(state.error);
+  renderModelCard(card, state, config.size);
+  renderControls();
+  clearTimeout(timer);
+  if (downloadStages.includes(state.stage) || jobStages.includes(state.stage)) {
+    timer = setTimeout(poll, 250);
+  }
+}
+
+async function refresh() {
+  render(await api.status(state?.session ?? null, segments.length));
+}
+
+async function poll() {
+  try {
+    await refresh();
+  } catch {
+    errorMessage("暂时无法连接桌面应用，正在重试。");
+    timer = setTimeout(poll, 1500);
+  }
+}
+
+async function invoke(action) {
+  if (pending) return;
+  pending = true;
+  renderControls();
+  try {
+    const notice = await action();
+    await refresh();
+    if (typeof notice === "string") el("status").textContent = notice;
+  } catch (error) {
+    errorMessage(error.message || String(error));
+  } finally {
+    pending = false;
+    renderControls();
+  }
+}
+
+async function initialize() {
+  api = window.pywebview.api.speech;
+  config = await api.configuration();
+  picker = DesktopUIKit.createSelect({
+    id: "speech-lang", value: "auto", options: config.languages.map(([value, label]) => ({ value, label }))
+  });
+  el("picker").append(picker);
+  el("lang").setAttribute("aria-label", "语音语言");
+  await refresh();
+  el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel() : api.download());
+  el("file").onclick = () => invoke(() => api.open_file(picker.getValue()));
+  el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue()));
+  el("stop").onclick = () => invoke(() => api.cancel());
+  el("copy").onclick = () => invoke(async () => {
+    await navigator.clipboard.writeText(segments.map(segment => segment.text).join("\n"));
+    return "已复制全文";
+  });
+  for (const kind of ["txt", "srt"]) {
+    el(kind).onclick = () => invoke(async () => {
+      if (await api.export(kind)) return "已导出 " + kind.toUpperCase();
+    });
+  }
+}
+
+function start() {
+  initialize().catch(error => errorMessage("语音工具初始化失败。" + (error.message || error)));
+}
+if (window.pywebview?.api) start();
+else window.addEventListener("pywebviewready", start, { once: true });

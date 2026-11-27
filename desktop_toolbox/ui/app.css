@@ -65,10 +65,25 @@ kbd { font: 12px var(--ds-font-mono); }
 .model-info strong { font-size: 15px; font-weight: 600; }
 .model-info strong span { color: var(--ds-text-tertiary); padding: 0 1px; }
 .model-caption { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
-#model-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ds-text-tertiary); }
-#model-dot.ready { background: var(--ds-success); }
-#download { flex: 0 0 auto; }
+.model-caption > :first-child { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ds-text-tertiary); }
+.model-caption > .ready { background: var(--ds-success); }
+.model-row .btn { flex: 0 0 auto; }
 .model-card .progress-bar { display: block; width: calc(100% - 40px); margin: 0 20px 15px; }
+.speech-input, .speech-result { padding: 16px 20px; }
+.speech-input, .speech-result-head, .speech-footer, .speech-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.speech-input, .speech-result-head, .speech-footer { justify-content: space-between; gap: 12px; }
+.speech-language label { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.speech-result { margin-top: 16px; }
+.speech-result-head { border-bottom: 1px solid var(--ds-border); padding-bottom: 12px; }
+.speech-result h2 { margin: 0; }
+.speech-name { overflow-wrap: anywhere; font-size: 13px; color: var(--ds-text-secondary); }
+.speech-scroll { height: clamp(150px, 28vh, 360px); overflow-y: auto; scrollbar-gutter: stable; }
+#speech-placeholder { margin: 14px 0; font-size: 14px; color: var(--ds-text-tertiary); }
+.speech-segments { margin: 0; padding: 8px 0; list-style: none; }
+.speech-segments li { display: grid; grid-template-columns: max-content 1fr; gap: 14px; padding: 6px 0; line-height: 1.65; overflow-wrap: anywhere; }
+.speech-segments time { padding-top: 3px; color: var(--ds-text-secondary); font: 12px/1.65 var(--ds-font-mono); }
+.speech-footer { border-top: 1px solid var(--ds-border); padding-bottom: 0; }
+.sidebar-item.is-recording .sidebar-icon::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-danger); position: absolute; align-self: flex-start; margin-left: 16px; }
 @media (max-width: 700px) {
   .pane { padding: 0 14px; }
   .pane-head .custom-select { min-width: 96px; }

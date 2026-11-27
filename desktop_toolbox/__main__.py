@@ -10,7 +10,8 @@ def main():
     from .api import ToolboxAPI
     from .appearance import set_caption_theme
 
-    api = ToolboxAPI(on_theme_change=lambda theme: set_caption_theme(window, theme))
+    api = ToolboxAPI(on_theme_change=lambda theme: set_caption_theme(window, theme),
+                     file_dialog=lambda *args, **kwargs: window.create_file_dialog(*args, **kwargs))
     page = Path(__file__).with_name("ui") / "index.html"
     window = webview.create_window(
         "桌面工具箱", str(page), js_api=api,
