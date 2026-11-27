@@ -478,6 +478,7 @@
             <p id="monitor-host" class="monitor-meta">正在读取本机信息…</p>
           </div>
           <div class="monitor-controls">
+            <button class="quiet" id="file-owner-open" type="button" aria-controls="file-owner-panel" aria-expanded="false" disabled>查文件占用 ›</button>
             <span class="monitor-state" id="monitor-state" role="status">等待读数</span>
             <button class="btn" id="monitor-pause" type="button" disabled>
               <span class="icon" data-icon="pause" aria-hidden="true"></span><span>暂停</span>
@@ -485,6 +486,24 @@
           </div>
         </header>
         <div id="monitor-metrics" class="monitor-metrics"></div>
+        <section class="monitor-panel process-panel" id="file-owner-panel" aria-labelledby="file-owner-title" hidden>
+          <div class="monitor-panel-head">
+            <h2 id="file-owner-title">文件占用查询</h2>
+            <button class="quiet" id="file-owner-close" type="button">收起</button>
+          </div>
+          <form id="file-owner-form">
+            <button class="btn" id="file-owner-pick" type="button" data-desktop-only data-file-drop>选择或拖入文件</button>
+            <input class="input-text" id="file-owner-path" aria-label="工具箱主机上的文件绝对路径" placeholder="输入文件绝对路径" spellcheck="false" autocomplete="off">
+            <button class="btn" id="file-owner-query" type="submit" disabled>查询</button>
+          </form>
+          <p class="monitor-meta" id="file-owner-status" role="status"></p>
+          <div class="process-table-wrap" id="file-owner-table" hidden>
+            <table aria-labelledby="file-owner-title">
+              <thead><tr><th scope="col">进程名</th><th scope="col">PID</th></tr></thead>
+              <tbody id="file-owner-rows"></tbody>
+            </table>
+          </div>
+        </section>
         <section class="monitor-panel process-panel" id="process-panel" aria-labelledby="process-title" hidden>
           <div class="monitor-panel-head">
             <h2 id="process-title">进程排行</h2>

@@ -63,7 +63,8 @@
 .monitor-trend-foot dd { font-size: 14px; font-weight: 600; }
 .monitor-network { display: flex; flex-direction: column; }
 .monitor-network .monitor-panel-head { padding-bottom: 6px; }
-#port-open { color: var(--ds-accent); }
+.monitor-header .monitor-controls { flex-wrap: wrap; }
+#port-open, #file-owner-open { color: var(--ds-accent); }
 .monitor-rate { flex: 1; display: flex; gap: 8px; align-items: center; padding: 8px 0; }
 .monitor-rate i {
   display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%;
@@ -141,3 +142,8 @@
 .process-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .process-footer:has(#process-count:not(:empty)), #process-feedback:not(:empty), #process-empty:not(:empty) { padding-top: 8px; }
 #process-feedback { font-size: 13px; overflow-wrap: anywhere; }
+
+#file-owner-form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+#file-owner-path { flex: 1 1 180px; min-width: 0; }
+#file-owner-table { max-height: 340px; margin-top: 8px; }
+#file-owner-table td { user-select: text; }

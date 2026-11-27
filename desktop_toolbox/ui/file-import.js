@@ -10,7 +10,7 @@ for (const type of ["dragover", "drop"]) {
 
 export function bindFileImport(page, button, receive, receiveText) {
   const zone = page.querySelector("[data-file-drop]");
-  const available = () => !page.hidden && !button.disabled;
+  const available = () => !page.closest("[hidden]") && !button.disabled;
   zone.addEventListener("dragover", event => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();

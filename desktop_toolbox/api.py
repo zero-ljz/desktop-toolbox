@@ -4,9 +4,10 @@ import sys
 import time
 from pathlib import Path
 
-from . import appearance, model, monitor, ports
+from . import appearance, file_owners, model, monitor, ports
 from .awake import AwakeTool
 from .disk_analyzer import DiskAnalyzer
+from .file_import import clipboard_files, single_file
 from .images import ImageConverter
 from .media import MediaTool
 from .media_runtime import FFmpegRuntime
@@ -43,6 +44,7 @@ class ToolboxAPI(ModelTask):
         self.removal = RemovalTool(directory, file_dialog)
         self.disk_analyzer = DiskAnalyzer(file_dialog)
         self.transfer = TransferTool(directory.parent, file_dialog)
+        self._file_dialog = file_dialog
         self._theme_file = directory.parent / "theme.txt"
         self._on_theme_change = on_theme_change
         self._translator = Translator()
@@ -58,6 +60,17 @@ class ToolboxAPI(ModelTask):
 
     def port_snapshot(self):
         return ports.snapshot()
+
+    def pick_file_for_lookup(self, paste=False):
+        if paste:
+            return str(single_file(clipboard_files()))
+        from webview import FileDialog
+
+        files = self._file_dialog(FileDialog.OPEN)
+        return files[0] if files else None
+
+    def file_owners(self, path):
+        return file_owners.snapshot(path)
 
     def get_theme(self):
         return appearance.read_theme(self._theme_file)

@@ -2,6 +2,7 @@ import { toolbox, whenReady } from "./runtime.js";
 import { bytes } from "./format-size.js";
 import { loadAverage, renderDetails } from "./monitor-details.js";
 import { createProcessRanking } from "./monitor-processes.js";
+import { initializeFileOwners } from "./monitor-file-owners.js";
 import { initializePorts } from "./monitor-ports.js";
 
 const element = name => document.getElementById("monitor-" + name);
@@ -240,6 +241,7 @@ pause.addEventListener("click", () => {
 
 function initialize() {
   initializePorts(ranking);
+  initializeFileOwners();
   pause.disabled = false;
   new MutationObserver(synchronize).observe(page, { attributes: true, attributeFilter: ["hidden"] });
   new ResizeObserver(drawChart).observe(canvas);
