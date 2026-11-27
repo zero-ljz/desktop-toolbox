@@ -83,6 +83,7 @@ class RemovalTool(ModelTask):
         self._people = None
         self._edit_count = 0
         self._version = 0
+        self._document = None
 
     def configuration(self):
         return {"size": self._size}
@@ -112,8 +113,13 @@ class RemovalTool(ModelTask):
         self._version += 1
         self._image, self._name, self._preview_size = image, name, size
         self._previous, self._edit_count, self._people = previous, edit_count, None
-        return {"preview": url, "previewSize": size, "size": image.size, "name": name,
-                "version": self._version, "canUndo": previous is not None, "edited": edit_count > 0}
+        self._document = {"preview": url, "previewSize": size, "size": image.size, "name": name,
+                          "version": self._version, "canUndo": previous is not None, "edited": edit_count > 0}
+        return self._document
+
+    def current_document(self, version):
+        with self._edit_lock:
+            return self._document if version != self._version else None
 
     def _require_image(self, version):
         if self._image is None or self._version != version:

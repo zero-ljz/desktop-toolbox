@@ -10,7 +10,7 @@ const page = document.getElementById("speech");
 const jobStages = ["resolving", "fetching", "opening", "recording", "finishing", "decoding", "loading", "transcribing"];
 const segments = [];
 let api, config, picker, state, timer;
-let pending = false, recorder, recordingLanguage;
+let pending = false, recorder, recordingLanguage, recordedFile;
 
 function clock(seconds) {
   const pad = n => String(n).padStart(2, "0");
@@ -33,7 +33,8 @@ function renderControls() {
   el("link-start").disabled = !available;
   el("lang").disabled = !available;
   el("mic").disabled = (inBrowser && !canRecord()) || (recording ? pending : !available);
-  el("mic-label").textContent = recording ? "结束录音并转写" : "开始录音";
+  el("mic-label").textContent = recording ? "结束录音并转写" : recordedFile ? "重试转写录音" : "开始录音";
+  el("saved-recording").hidden = !recordedFile || pending;
   el("stop").hidden = !busy;
   el("stop").disabled = pending;
   el("stop").textContent = recording ? "取消录音" : "停止转写";
@@ -157,13 +158,30 @@ async function initialize() {
   };
   bindFileImport(page, el("file"), paths => invoke(() => api.import_files(paths, picker.getValue())), importLink);
   if (inBrowser) {
+    function discardRecording() {
+      const link = el("save-recording");
+      if (link.hasAttribute("href")) URL.revokeObjectURL(link.href);
+      link.removeAttribute("href");
+      recordedFile = null;
+    }
+    el("discard-recording").onclick = () => {
+      discardRecording();
+      errorMessage();
+      renderControls();
+    };
     el("mic-note").hidden = canRecord();
     el("mic").onclick = () => invoke(async () => {
       if (recorder) {
         const current = recorder;
         recorder = null;
-        const file = await current.stop(true);
-        await api.import_files([file], recordingLanguage);
+        recordedFile = await current.stop(true);
+        const link = el("save-recording");
+        link.href = URL.createObjectURL(recordedFile);
+        link.download = recordedFile.name;
+      }
+      if (recordedFile) {
+        await api.import_files([recordedFile], recordingLanguage);
+        discardRecording();
       } else {
         const current = new BrowserRecorder();
         await current.start();

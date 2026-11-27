@@ -96,7 +96,7 @@ async function pasteImage() {
 
 export function resultUrl(tool, key, session) {
   const url = new URL("api/results/" + tool + "/" + encodeURIComponent(key), location.href);
-  if (session != null) url.searchParams.set("session", session);
+  if (session != null) url.searchParams.set(tool === "media" ? "taskId" : "session", session);
   return url;
 }
 
@@ -131,7 +131,7 @@ for (const tool of ["ocr", "removal", "media", "speech", "synthesis", "transfer"
   if (tool === "ocr") methods.paste = async () => importFiles(tool, [await pasteImage()]);
   if (["speech", "synthesis", "removal"].includes(tool)) methods.export = (key, session) => downloadResult(tool, key, session);
   if (tool === "media") {
-    methods.open_output = key => downloadResult(tool, key);
+    methods.open_output = (key, taskId) => downloadResult(tool, key, taskId);
     methods.preview = async (key, settings) => {
       const response = await checked(await fetch("api/preview/" + encodeURIComponent(key),
         { method: "POST", body: JSON.stringify(settings) }));

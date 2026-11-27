@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 
 def input_args(path):
+    if path is None:
+        return ["-protocol_whitelist", "fd", "-i", "fd:"]
     return ["-protocol_whitelist", "file", "-i", str(path)]
 
 

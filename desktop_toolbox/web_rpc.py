@@ -22,7 +22,7 @@ METHODS = {
     "speech": (*MODEL, "import_link", "download_engine", "pause_download"),
     "synthesis": (*MODEL, "synthesize"),
     "ocr": MODEL,
-    "removal": (*MODEL, "remove", "undo", "select_person"),
+    "removal": (*MODEL, "current_document", "remove", "undo", "select_person"),
     "media": ("status", "start", "cancel", "remove", "download_engine", "pause_download"),
     "transfer": ("status", "networks", "start", "stop", "remove", "set_uploads", "clear_history", "cancel"),
     "disk_analyzer": ("start", "view", "stop"),
@@ -142,6 +142,8 @@ class WebRPC:
                         items = target._items if tool == "media" else target._files
                         return any(item.get("path") and Path(item["path"]) == path for item in items.values())
                 try:
+                    if tool == "media":
+                        return target.import_files(paths, uploaded=True)
                     return target.import_files(paths)
                 finally:
                     for path in paths:

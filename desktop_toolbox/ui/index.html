@@ -107,6 +107,11 @@
             <button id="speech-link-start" class="btn btn-primary" type="submit">开始转写</button>
           </form>
         </div>
+        <div id="speech-saved-recording" class="browser-actions" hidden>
+          <span>录音已保留在此页面</span>
+          <a id="speech-save-recording" download>下载录音</a>
+          <button id="speech-discard-recording" type="button" class="quiet">丢弃录音</button>
+        </div>
         <p class="setting-desc" id="speech-mic-note" hidden>在此设备录音需要 HTTPS 或本机 localhost，也可选择音频文件。</p>
         <p id="speech-error" class="message" role="alert" hidden></p>
         <section class="section-card speech-result" aria-labelledby="speech-result-title">

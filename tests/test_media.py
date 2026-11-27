@@ -120,6 +120,21 @@ class MediaExportTests(unittest.TestCase):
         self.assertNotEqual(first, second)
         self.assertTrue(first.is_file())
 
+    def test_uploaded_media_is_seekable_during_probe_preview_and_export(self):
+        self.tool.remove(self.key)
+        self.tool.import_files([self.source], uploaded=True)
+        row, = self.tool.status()["items"]
+        self.key = row["id"]
+        self.assertAlmostEqual(row["duration"], 4, delta=0.1)
+        preview = self.tool._preview_bytes(self.key, {"start": 1.0, "end": 2.0})
+        self.assertEqual(preview[4:8], b"ftyp")
+        path, _ = self.export({"mode": "compress", "size": 0.2, "height": 480})
+        task_id = self.tool.status()["taskId"]
+        source, name, size = self.tool._output_source(self.key, task_id)
+        with source:
+            self.assertEqual((name, size), (path.name, path.stat().st_size))
+            self.assertEqual(source.read(), path.read_bytes())
+
     def test_selected_track_and_audio_only_clip(self):
         output, info = self.export({"mode": "extract", "format": "copy"}, track=2)
         self.assertEqual(output.suffix, ".wav")

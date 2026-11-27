@@ -77,6 +77,13 @@ class BrowserTests(unittest.TestCase):
         doc = self.rpc("files.import", "removal", [key])["result"]
         self.assertEqual(doc["size"], [24, 16])
         self.assertEqual(doc["name"], "粘贴图片.png")
+        self.assertEqual(self.rpc("removal.current_document", 0)["result"], doc)
+        self.assertIsNone(self.rpc("removal.current_document", doc["version"])["result"])
+        self.api.removal._edit_count = 1
+        route = "/app/api/results/removal/" + str(doc["version"])
+        with patch.object(self.api.removal._image, "save", side_effect=AssertionError("unexpected encoding")):
+            self.assertEqual(self.request("HEAD", route)[0], 200)
+        self.assertTrue(self.request("GET", route)[2].startswith(b"\x89PNG"))
         self.assertIn("error", self.rpc("files.import", "removal", [key]))
         self.assertIn("error", self.rpc("files.import", "transfer", [str(self.directory)]))
         self.assertEqual(self.request("POST", "/app/api/uploads", b"bad", **{"X-File-Name": "..%2Ffile"})[0], 400)
@@ -112,6 +119,24 @@ class BrowserTests(unittest.TestCase):
             self.assertTrue(self.api._cancel.is_set())
         finally:
             release.set()
+
+    def test_media_result_checks_task_and_file_identity_and_supports_range(self):
+        self.pair()
+        path = self.directory / "输出.mp4"
+        path.write_bytes(b"exported file")
+        media = self.api.media
+        media._items["video"] = {"output": str(path)}
+        media._output_stats["video"] = path.stat()
+        media._task_id = 4
+        route = "/app/api/results/media/video?taskId="
+        self.assertEqual(self.request("GET", route + "3")[0], 400)
+        status, headers, body = self.request("GET", route + "4", Range="bytes=2-6")
+        self.assertEqual((status, headers["content-range"], body), (206, "bytes 2-6/13", b"porte"))
+        self.assertEqual(self.request("HEAD", route + "4")[1]["content-length"], "13")
+        replacement = self.directory / "replacement"
+        replacement.write_bytes(b"another file!")
+        replacement.replace(path)
+        self.assertEqual(self.request("GET", route + "4")[0], 409)
 
     def test_received_downloads_are_bound_to_the_completed_transfer(self):
         self.pair()

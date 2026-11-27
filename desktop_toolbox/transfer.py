@@ -196,17 +196,7 @@ class TransferTool:
                 raise TransferError(404, "文件已撤下，请刷新列表。")
             if "data" in item:
                 return BytesIO(item["data"]), item["name"], item["size"]
-            try:
-                source = item["path"].open("rb")
-            except OSError as exc:
-                raise TransferError(410, "电脑上的文件已移动或无法读取。") from exc
-            actual = os.fstat(source.fileno())
-            shared = item["stat"]
-            if (not os.path.samestat(shared, actual) or actual.st_size != shared.st_size
-                    or actual.st_mtime_ns != shared.st_mtime_ns):
-                source.close()
-                raise TransferError(409, "电脑上的文件已变更，请移除后重新共享。")
-            return source, item["path"].name, actual.st_size
+            return open_verified_file(item["path"], item["stat"])
 
     def _begin(self, server, direction, name, size, connection, peer):
         with self._lock:
@@ -242,6 +232,19 @@ class TransferTool:
             job.update(state="failed" if error else "done", error=error)
             del self._connections[key]
             return job["name"]
+
+
+def open_verified_file(path, expected):
+    try:
+        source = path.open("rb")
+        actual = os.fstat(source.fileno())
+    except OSError as exc:
+        raise TransferError(410, "主机上的文件已移动或无法读取。") from exc
+    if (not os.path.samestat(expected, actual) or actual.st_size != expected.st_size
+            or actual.st_mtime_ns != expected.st_mtime_ns):
+        source.close()
+        raise TransferError(409, "主机上的文件已变更，请刷新后重新导出或共享。")
+    return source, path.name, actual.st_size
 
 
 def publish_file(temp, name):

@@ -189,7 +189,17 @@ async function initialize() {
   el("export").onclick = () => work("正在导出…", async () => {
     if (await api.export(doc.version)) return "已导出原尺寸 PNG";
   });
-  await refreshModel();
+  async function restore() {
+    if (page.hidden || busy || stroke) return;
+    try {
+      const latest = await api.current_document(doc?.version ?? 0);
+      if (latest && latest.version > (doc?.version ?? 0) && !busy && !stroke) show(latest);
+    } catch (error) {
+      message(error.message || String(error));
+    }
+  }
+  new MutationObserver(restore).observe(page, { attributes: true, attributeFilter: ["hidden"] });
+  await Promise.all([refreshModel(), restore()]);
 }
 
 function start() {

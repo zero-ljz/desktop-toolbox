@@ -4,7 +4,8 @@ import secrets
 import subprocess
 import sys
 import threading
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from functools import partial
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 
@@ -12,7 +13,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 from .file_import import clipboard_files
 from .media_ffmpeg import clip_range, input_args, inspect_media, plan_export
 from .process_env import external_environment
-from .transfer import publish_file
+from .transfer import open_verified_file, publish_file
 
 
 class MediaTool:
@@ -21,6 +22,7 @@ class MediaTool:
         self._engine = engine
         self._lock = threading.RLock()
         self._items = {}
+        self._output_stats = {}
         self._folder = None
         self._notice = ""
         self._worker = None
@@ -46,13 +48,14 @@ class MediaTool:
             raise ValueError("请等待当前操作结束。")
 
     @contextmanager
-    def _process(self, args, stderr, exporting=False):
+    def _process(self, args, stderr, exporting=False, upload=None):
         with self._lock:
             if self._closed or (exporting and self._cancelled):
                 raise InterruptedError()
             exe = self._engine.executable(args[0])
-            proc = subprocess.Popen([exe, *args[1:]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                    stderr=stderr, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            with (Path(upload).open("rb") if upload else nullcontext(subprocess.DEVNULL)) as source:
+                proc = subprocess.Popen([exe, *args[1:]], stdin=source, stdout=subprocess.PIPE,
+                                        stderr=stderr, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             self._processes.add(proc)
         try:
             yield proc
@@ -66,8 +69,8 @@ class MediaTool:
             if proc.stderr:
                 proc.stderr.close()
 
-    def _capture(self, args):
-        with self._process(args, subprocess.PIPE) as proc:
+    def _capture(self, args, upload=None):
+        with self._process(args, subprocess.PIPE, upload=upload) as proc:
             try:
                 data, error = proc.communicate(timeout=45)
             except subprocess.TimeoutExpired:
@@ -83,12 +86,12 @@ class MediaTool:
         if paths:
             self._add_files(paths)
 
-    def import_files(self, paths):
+    def import_files(self, paths, uploaded=False):
         if not self._engine.status()["ready"]:
             raise ValueError("请先下载 FFmpeg。")
-        self._add_files(clipboard_files() if paths is None else paths)
+        self._add_files(clipboard_files() if paths is None else paths, uploaded=uploaded)
 
-    def _add_files(self, paths):
+    def _add_files(self, paths, uploaded=False):
         with self._lock:
             self._idle()
             self._loading = True
@@ -106,11 +109,14 @@ class MediaTool:
                     if not raw or not path.is_file():
                         raise ValueError("请选择本地文件。")
                     stat = path.stat()
-                    info = inspect_media(path, self._capture)
+                    if uploaded:
+                        info = inspect_media(None, partial(self._capture, upload=path))
+                    else:
+                        info = inspect_media(path, self._capture)
                     key = secrets.token_hex(8)
                     with self._lock:
                         self._items[key] = dict(info, id=key, name=path.name, path=str(path),
-                                                size=stat.st_size, mtime=str(stat.st_mtime_ns),
+                                                size=stat.st_size, mtime=str(stat.st_mtime_ns), uploaded=uploaded,
                                                 state="ready", detail="", progress=0, output="")
                     known.add(path)
                 except (OSError, ValueError) as exc:
@@ -124,6 +130,7 @@ class MediaTool:
         with self._lock:
             self._idle()
             self._items.pop(key, None)
+            self._output_stats.pop(key, None)
 
     def choose_folder(self):
         from webview import FileDialog
@@ -145,6 +152,12 @@ class MediaTool:
             else:
                 os.startfile(Path(output).parent)
 
+    def _output_source(self, key, task_id):
+        with self._lock:
+            if task_id != self._task_id or key not in self._output_stats:
+                raise ValueError("转码结果已更换，请刷新后再下载。")
+            return open_verified_file(Path(self._items[key]["output"]), self._output_stats[key])
+
     def preview(self, key, settings):
         data = self._preview_bytes(key, settings)
         return "data:video/mp4;base64," + base64.b64encode(data).decode("ascii")
@@ -153,9 +166,10 @@ class MediaTool:
         with self._lock:
             self._idle()
             item = self._items[key]
+        upload = item["path"] if item["uploaded"] else None
         start, length = clip_range(item, settings)
         args = ["ffmpeg", "-v", "error", "-nostdin", "-ss", str(start),
-                *input_args(item["path"]), "-t", str(min(8, length))]
+                *input_args(None if upload else item["path"]), "-t", str(min(8, length))]
         if item["video"]:
             args += ["-map", f"0:{item['video']['index']}", "-vf",
                      "scale=640:360:force_original_aspect_ratio=decrease:force_divisible_by=2",
@@ -163,7 +177,7 @@ class MediaTool:
                      "-crf", "26", "-maxrate", "700k", "-bufsize", "1400k"]
         args += ["-map", "0:a:0?", "-c:a", "aac", "-ac", "2", "-b:a", "96k",
                  "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"]
-        return self._capture(args)
+        return self._capture(args, upload=upload)
 
     def start(self, options, settings):
         with self._lock:
@@ -172,6 +186,7 @@ class MediaTool:
                 raise ValueError("请先添加文件。")
             self._cancelled = False
             self._task_id += 1
+            self._output_stats.clear()
             for item in self._items.values():
                 item.update(state="queued", detail="", output="", progress=0)
             self._worker = threading.Thread(target=self._run, args=(options, settings),
@@ -211,12 +226,13 @@ class MediaTool:
                                 delete_on_close=False) as temp, TemporaryDirectory() as workdir:
             temp.close()
             output = Path(temp.name)
-            commands = list(plan.commands(path, output, Path(workdir)))
+            upload = path if item["uploaded"] else None
+            commands = list(plan.commands(None if upload else path, output, Path(workdir)))
             for index, args in enumerate(commands):
                 stage = f"第 {index + 1}/2 遍 · " if plan.two_pass else ""
                 with self._lock:
                     item["detail"] = stage + plan.description
-                with TemporaryFile() as errors, self._process(args, errors, exporting=True) as proc:
+                with TemporaryFile() as errors, self._process(args, errors, exporting=True, upload=upload) as proc:
                     for line in proc.stdout:
                         if line.startswith(b"out_time_us=") and plan.duration > 0:
                             value = line.partition(b"=")[2].strip()
@@ -230,9 +246,11 @@ class MediaTool:
             with self._lock:
                 if self._cancelled:
                     raise InterruptedError()
-                if not output.stat().st_size:
+                info = output.stat()
+                if not info.st_size:
                     raise ValueError("导出内容为空，请检查源文件或截取范围。")
                 saved = folder / publish_file(output, name)
+                self._output_stats[item["id"]] = info
                 item.update(state="done", progress=100, detail=plan.description, output=str(saved))
 
     def cancel(self, task_id=None):

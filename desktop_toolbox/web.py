@@ -15,14 +15,14 @@ from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote
 
+import anyio
 import segno
 import uvicorn
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.background import BackgroundTask
-from starlette.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -41,6 +41,26 @@ async def small_body(request, limit):
             raise HTTPException(413, "请求过大。")
         body.extend(block)
     return body
+
+
+class OpenFileResponse(FileResponse):
+    """Serve the verified handle, including byte ranges, even if its path changes."""
+
+    def __init__(self, source, name):
+        self.source = source
+        super().__init__(name, filename=name, media_type="application/octet-stream",
+                         stat_result=os.fstat(source.fileno()))
+
+    @asynccontextmanager
+    async def _open_file(self):
+        yield anyio.wrap_file(self.source)
+
+    async def __call__(self, scope, receive, send):
+        with self.source:
+            # ASGI pathsend would reopen the pathname instead of using the handle.
+            extensions = dict(scope.get("extensions", {}))
+            extensions.pop("http.response.pathsend", None)
+            await super().__call__({**scope, "extensions": extensions}, receive, send)
 
 
 def application(api, uploads, host, port, tls, code, ticket):
@@ -98,23 +118,15 @@ def application(api, uploads, host, port, tls, code, ticket):
     def result(request):
         tool, key = request.path_params["tool"], request.path_params["key"]
         attachment = request.query_params.get("download") == "1"
-        if tool == "transfer":
+        if tool in ("media", "transfer"):
             try:
-                stream, name, size = api.transfer._source(key, received=True)
+                if tool == "media":
+                    stream, name, _ = api.media._output_source(key, int(request.query_params["taskId"]))
+                else:
+                    stream, name, _ = api.transfer._source(key, received=True)
             except TransferError as exc:
                 raise HTTPException(exc.code, str(exc)) from exc
-            headers = {"Content-Length": str(size), "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name, safe="")}
-            if request.method == "HEAD":
-                stream.close()
-                return Response(headers=headers)
-            return StreamingResponse(iter(lambda: stream.read(256 * 1024), b""), headers=headers,
-                                     media_type="application/octet-stream", background=BackgroundTask(stream.close))
-        if tool == "media":
-            with api.media._lock:
-                output = api.media._items[key]["output"]
-                if not output or not Path(output).is_file():
-                    raise ValueError("导出文件不存在。")
-                return FileResponse(output, filename=Path(output).name, media_type="application/octet-stream")
+            return OpenFileResponse(stream, name)
         if tool == "speech":
             name, text = api.speech._export_text(key, int(request.query_params["session"]))
             data, mime = text.encode(), "text/plain; charset=utf-8"
@@ -122,14 +134,21 @@ def application(api, uploads, host, port, tls, code, ticket):
             name, data, mime = "合成语音.wav", api.synthesis._result(int(key)), "audio/wav"
         elif tool == "removal":
             name, img = api.removal._export_image(int(key))
-            buffer = BytesIO()
-            img.save(buffer, "PNG")
-            data, mime = buffer.getvalue(), "image/png"
+            mime = "image/png"
+            data = None
+            if request.method != "HEAD":
+                buffer = BytesIO()
+                img.save(buffer, "PNG")
+                data = buffer.getvalue()
         else:
             raise HTTPException(404)
         disposition = "attachment" if attachment else "inline"
-        return Response(data, media_type=mime, headers={
+        response = Response(data, media_type=mime, headers={
             "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(name, safe='')}"})
+        if data is None:
+            # HEAD validates the image version without encoding the full PNG twice per download.
+            del response.headers["content-length"]
+        return response
 
     async def preview(request):
         settings = json.loads(await small_body(request, 8192))

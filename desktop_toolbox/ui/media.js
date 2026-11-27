@@ -230,7 +230,10 @@ function initialize() {
     const button = event.target.closest("button");
     if (!button) return;
     const id = button.closest("li").dataset.id;
-    act("正在处理…", () => button.dataset.action === "remove" ? api.remove(id) : api.open_output(id));
+    act("正在处理…", () => {
+      if (button.dataset.action === "remove") return api.remove(id);
+      return inBrowser ? api.open_output(id, state.taskId) : api.open_output(id);
+    });
   };
   el("preview").onclick = () => act("正在生成预览…", async () => {
     const id = sourcePicker.getValue();
@@ -239,6 +242,7 @@ function initialize() {
       if (inBrowser) URL.revokeObjectURL(url);
       return;
     }
+    clearPreview();
     const player = el("player");
     player.src = url;
     player.hidden = false;
