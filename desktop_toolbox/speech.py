@@ -33,7 +33,7 @@ class SpeechTool(ModelTask):
         super().__init__(directory, model.WHISPER)
 
     def configuration(self):
-        return {"languages": list(LANGUAGES.items()), "size": self._spec.size}
+        return {"languages": list(LANGUAGES.items()), "size": self._size}
 
     def status(self, session=None, offset=0):
         with self._lock:
@@ -75,7 +75,7 @@ class SpeechTool(ModelTask):
     def _listen(self, path, language):
         receiver, sender = self._context.Pipe(duplex=False)
         process = self._context.Process(target=speech_worker, daemon=True,
-                                        args=(sender, self._finish, self._path, path, language))
+                                        args=(sender, self._finish, self._directory / model.WHISPER.filename, path, language))
         terminal = None
         try:
             process.start()

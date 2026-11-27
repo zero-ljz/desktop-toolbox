@@ -62,6 +62,19 @@ function invalidateResult() {
   updateControls();
 }
 
+export function openTranslationWith(text) {
+  if (!state) throw new Error("翻译工具尚未就绪，请稍后重试。");
+  if (pending || translationStages.includes(state.stage)) throw new Error("请等待当前翻译任务结束后再发送。");
+  if (text.length > input.maxLength) {
+    throw new Error(`每次最多翻译 ${input.maxLength} 个字符，请在识别结果中选中一段后再发送。`);
+  }
+  source.setValue("auto");
+  input.value = text;
+  invalidateResult();
+  document.querySelector('.sidebar-item[aria-controls="translation"]').click();
+  input.focus();
+}
+
 async function invoke(action) {
   if (pending) return;
   pending = true;

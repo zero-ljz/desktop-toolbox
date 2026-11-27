@@ -14,6 +14,7 @@
   <script type="module" src="settings.js"></script>
   <script type="module" src="translation.js"></script>
   <script type="module" src="speech.js"></script>
+  <script type="module" src="ocr.js"></script>
 </head>
 <body class="ds-settings">
   <div class="app-container">
@@ -121,6 +122,47 @@
           </div>
         </section>
       </section>
+      <section class="ds-page" id="ocr" data-tool-icon="&#xE91B;" aria-labelledby="ocr-title" hidden>
+        <h1 id="ocr-title" tabindex="-1">图片文字识别</h1>
+        <div class="actions ocr-actions">
+          <button class="btn btn-primary" id="ocr-paste" type="button" disabled><span class="icon" aria-hidden="true">&#xE77F;</span>粘贴图片</button>
+          <button class="btn" id="ocr-file" type="button" disabled><span class="icon" aria-hidden="true">&#xE8E5;</span>打开图片</button>
+          <kbd>Ctrl + V</kbd>
+        </div>
+        <div class="workspace">
+          <section class="pane" aria-labelledby="ocr-image-title">
+            <div class="pane-head"><h2 id="ocr-image-title">图片预览</h2><button class="quiet" id="ocr-zoom" type="button" aria-pressed="false" hidden>放大预览</button></div>
+            <div class="ocr-preview" id="ocr-preview">
+              <p id="ocr-placeholder">粘贴截图，或打开 PNG、JPEG 图片。</p>
+              <img id="ocr-image" alt="待校对的图片" hidden>
+            </div>
+            <div class="pane-foot"><span id="ocr-name" dir="auto"></span></div>
+          </section>
+          <section class="pane result" aria-labelledby="ocr-result-title">
+            <div class="pane-head"><label id="ocr-result-title" for="ocr-text">识别结果</label></div>
+            <textarea id="ocr-text" spellcheck="false" dir="auto" placeholder="识别后可在这里校对文字" readonly></textarea>
+            <div class="pane-foot ocr-footer">
+              <span id="ocr-status" role="status"></span>
+              <div><button class="quiet" id="ocr-copy" type="button" disabled>复制全文</button><button class="quiet" id="ocr-translate" type="button" disabled>送去翻译</button></div>
+            </div>
+          </section>
+        </div>
+        <p id="ocr-error" class="message" role="alert" hidden></p>
+        <section class="model-area" aria-labelledby="ocr-model-heading">
+          <h2 id="ocr-model-heading">本地模型</h2>
+          <div class="section-card model-card">
+            <div class="model-row">
+              <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
+              <div class="model-info">
+                <strong lang="en">PP-OCRv6 <span>·</span> Small</strong>
+                <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div>
+              </div>
+              <button id="ocr-download" class="btn" type="button" disabled>下载模型</button>
+            </div>
+            <progress class="progress-bar" aria-label="图片识别模型下载进度" hidden></progress>
+          </div>
+        </section>
+      </section>
       <section class="ds-page" id="settings" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title" tabindex="-1">设置</h1>
         <div class="section-card">
@@ -141,7 +183,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">桌面工具箱</span>
-              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建。AI 翻译使用 Hy-MT2，语音转文字使用 Whisper，两项工具均在本机运行。</div>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建。AI 翻译使用 Hy-MT2，语音转文字使用 Whisper，图片文字识别使用 RapidOCR。三项工具均在本机运行。</div>
             </div>
             <span class="setting-desc">版本 0.1.0</span>
           </div>

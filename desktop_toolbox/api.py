@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 from . import appearance, model
+from .ocr import ImageTextTool
 from .speech import SpeechTool
 from .task import ModelTask
 from .translation import LANGUAGES, MAX_CHARS, Translator
@@ -14,12 +15,13 @@ class ToolboxAPI(ModelTask):
         directory = model_dir or Path(os.environ["LOCALAPPDATA"]) / "desktop-toolbox" / "models"
         super().__init__(directory, model.TRANSLATION)
         self.speech = SpeechTool(directory, file_dialog)
+        self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self._theme_file = directory.parent / "theme.txt"
         self._on_theme_change = on_theme_change
         self._translator = Translator()
 
     def configuration(self):
-        return {"languages": list(LANGUAGES.items()), "size": self._spec.size, "maxChars": MAX_CHARS}
+        return {"languages": list(LANGUAGES.items()), "size": self._size, "maxChars": MAX_CHARS}
 
     def get_theme(self):
         return appearance.read_theme(self._theme_file)
@@ -45,7 +47,7 @@ class ToolboxAPI(ModelTask):
         def run():
             begin = time.monotonic()
             result = self._translator.run(
-                self._path, text, source, target, self._cancel, self._update,
+                self._directory / model.TRANSLATION.filename, text, source, target, self._cancel, self._update,
             )
             self._update(stage="done", output=result, elapsed=round(time.monotonic() - begin, 1))
 
@@ -54,3 +56,4 @@ class ToolboxAPI(ModelTask):
     def _close(self):
         self.cancel()
         self.speech.cancel()
+        self.ocr.cancel()

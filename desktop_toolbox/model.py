@@ -13,24 +13,31 @@ class ModelFile:
     filename: str
     size: int
     sha256: str
-    repo: str
-    revision: str
-
-    @property
-    def url(self):
-        return f"https://huggingface.co/{self.repo}/resolve/{self.revision}/{self.filename}?download=true"
+    url: str
 
 
 TRANSLATION = ModelFile(
     "Hy-MT2-1.8B-Q6_K.gguf", 1_474_785_120,
     "d98fe604dec1f28f58f80d7d560f7177e584d3b8e5835862687660e5ff97cb40",
-    "tencent/Hy-MT2-1.8B-GGUF", "a0c709d9fac510f2c807aa3af52872340dc37a4a",
+    "https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/a0c709d9fac510f2c807aa3af52872340dc37a4a/Hy-MT2-1.8B-Q6_K.gguf?download=true",
 )
 WHISPER = ModelFile(
     "ggml-small-q5_1.bin", 190_085_487,
     "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
-    "ggerganov/whisper.cpp", "5359861c739e955e79d9a303bcbc70fb988958b1",
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin?download=true",
 )
+OCR_BASE = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx"
+OCR = {
+    "Det": ModelFile("PP-OCRv6_det_small.onnx", 9_929_594,
+                     "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+                     f"{OCR_BASE}/PP-OCRv6/det/PP-OCRv6_det_small.onnx"),
+    "Cls": ModelFile("ch_ppocr_mobile_v2.0_cls_mobile.onnx", 585_532,
+                     "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+                     f"{OCR_BASE}/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx"),
+    "Rec": ModelFile("PP-OCRv6_rec_small.onnx", 21_234_383,
+                     "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+                     f"{OCR_BASE}/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx"),
+}
 CHUNK = 1024 * 1024
 
 

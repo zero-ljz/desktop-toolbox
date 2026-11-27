@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 
-def main():
+def main(model_dir=None):
     if sys.version_info[:2] != (3, 12):
         raise SystemExit("请使用 Python 3.12 启动桌面工具箱。")
 
@@ -10,7 +10,7 @@ def main():
     from .api import ToolboxAPI
     from .appearance import set_caption_theme
 
-    api = ToolboxAPI(on_theme_change=lambda theme: set_caption_theme(window, theme),
+    api = ToolboxAPI(model_dir=model_dir, on_theme_change=lambda theme: set_caption_theme(window, theme),
                      file_dialog=lambda *args, **kwargs: window.create_file_dialog(*args, **kwargs))
     page = Path(__file__).with_name("ui") / "index.html"
     window = webview.create_window(

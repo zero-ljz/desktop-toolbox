@@ -1,6 +1,6 @@
 # Desktop Toolbox
 
-Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译和语音转文字。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用 pywhispercpp 在本机 CPU 上运行多语言 Whisper 模型。
+Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字和图片文字识别。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper 模型，图片文字识别使用 RapidOCR，两者均在本机 CPU 上运行。
 
 ## 启动
 
@@ -11,6 +11,12 @@ uv run --locked python -m desktop_toolbox
 ```
 
 在侧栏底部打开「设置」可选择跟随系统、浅色或深色主题。默认跟随系统主题，手动选择会在下次启动时恢复。
+
+## Windows x64 便携版
+
+将发布的 `.7z` 完整解压到可写目录，双击 `DesktopToolbox.exe`。便携版内含 Python 和推理运行库，使用系统的 Microsoft Edge WebView2 Runtime。翻译、语音和图片识别模型均可在对应工具内按需下载。模型保存在 EXE 旁的 `data\models\`，主题设置保存在 `data\theme.txt`。迁移时复制整个目录即可。
+
+在 Windows x64 构建机上安装 uv 和 7-Zip，在仓库根目录运行 `.\build.cmd`。脚本通过 PyInstaller 生成程序目录，再使用 7-Zip 的 LZMA2、Ultra 压缩级别和 64 MB 字典压缩。产物为 `dist\DesktopToolbox-<版本号>-windows-x64-portable.7z`，版本号取自 `pyproject.toml`。发布包仅包含程序及其运行依赖。
 
 ## 翻译
 
@@ -29,13 +35,21 @@ uv run --locked python -m desktop_toolbox
 
 音频和转写结果在本机处理。麦克风录音使用临时文件，任务结束或取消时释放。转写结果保留到下次转写或关闭应用，需要长期保存时请导出。
 
+## 图片文字识别
+
+1. 打开「图片文字识别」，首次使用时点击「下载模型」。文字检测、方向分类和文字识别三个文件合计 31.75 MB，支持暂停、续传和 SHA-256 校验。就绪后可断网使用。按 `Ctrl + V` 粘贴截图，或点击「打开图片」选择一张 PNG 或 JPEG。
+2. 对照左侧预览校对右侧文字。小字可点击「放大预览」查看。多栏图片的行序可能需要手动调整。
+3. 点击「复制全文」复制校对后的文字，或点击「送去翻译」填入 AI 翻译的原文框。选中一段文字时只发送选区，单次上限为 6000 个字符。
+
 ## 模型文件
 
 使用 `Hy-MT2-1.8B-Q6_K.gguf`，官方修订为 `a0c709d9fac510f2c807aa3af52872340dc37a4a`。文件大小为 1,474,785,120 字节，SHA-256 为 `d98fe604dec1f28f58f80d7d560f7177e584d3b8e5835862687660e5ff97cb40`。模型遵循 Apache-2.0 许可。[腾讯官方模型与许可](https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/tree/a0c709d9fac510f2c807aa3af52872340dc37a4a)
 
 语音工具使用 `ggml-small-q5_1.bin`，大小为 190,085,487 字节，SHA-256 为 `ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb`。[Whisper 模型文件](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1) · [pywhispercpp](https://github.com/absadiki/pywhispercpp)
 
-两项工具的模型独立下载，保存在 `%LOCALAPPDATA%\desktop-toolbox\models\`。已有相同文件时，放入此目录并启动应用即可校验使用。
+源码版将模型保存在 `%LOCALAPPDATA%\desktop-toolbox\models\`，便携版使用 EXE 旁的 `data\models\`。已有相同文件时，放入对应目录并启动应用即可校验使用。
+
+图片识别的三个 ONNX 文件保存在模型目录的 `ocr\` 子目录。如果已有内置模型的旧便携版，可将其 `_internal\rapidocr\models\` 中的三个 `.onnx` 文件复制到新版本的 `data\models\ocr\`，重启后会自动校验。
 
 ## 更新界面组件
 

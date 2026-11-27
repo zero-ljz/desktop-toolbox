@@ -11,6 +11,9 @@ dependencies = [
     "av>=16,<20",
     "sounddevice>=0.5,<0.6",
     "numpy>=1.26",
+    "rapidocr==3.10.0",
+    "onnxruntime==1.32.0",
+    "pillow>=12,<14",
 ]
 
 [tool.uv]
@@ -18,3 +21,13 @@ environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
 
 [tool.uv.sources]
 llama-cpp-python = { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl" }
+# The upstream source includes the engine only. Its PyPI wheel also embeds the ONNX weights.
+rapidocr = { url = "https://github.com/RapidAI/RapidOCR/archive/bd941dae09da793e76c6ba15c7aaf40f8424232a.tar.gz", subdirectory = "python" }
+
+[tool.uv.extra-build-variables]
+rapidocr = { SETUPTOOLS_SCM_PRETEND_VERSION_FOR_RAPIDOCR = "3.10.0" }
+
+[dependency-groups]
+build = [
+    "pyinstaller>=6,<7",
+]

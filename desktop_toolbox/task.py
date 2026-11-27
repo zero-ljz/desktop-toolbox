@@ -4,19 +4,32 @@ from . import model
 
 
 class ModelTask:
-    def __init__(self, directory, spec):
-        self._spec = spec
-        self._path = directory / spec.filename
+    def __init__(self, directory, *specs):
+        self._directory = directory
+        self._files = [(directory / spec.filename, spec) for spec in specs]
+        self._size = sum(spec.size for spec in specs)
         self._lock = threading.RLock()
         self._cancel = threading.Event()
         self._worker = None
-        part = self._path.with_name(self._path.name + ".part")
         self._state = {
-            "stage": "idle", "ready": False, "received": part.stat().st_size if part.is_file() else 0,
+            "stage": "idle", "ready": False, "received": sum(self._received_sizes()),
             "output": "", "error": "", "elapsed": 0, "revision": 0,
         }
-        if self._path.is_file():
+        if all(path.is_file() for path, _ in self._files):
             self._start("checking", self._check)
+
+    def _received_sizes(self):
+        sizes = []
+        for path, spec in self._files:
+            if path.is_file() and path.stat().st_size == spec.size:
+                sizes.append(spec.size)
+            else:
+                part = path.with_suffix(path.suffix + ".part")
+                try:
+                    sizes.append(min(part.stat().st_size, spec.size))
+                except FileNotFoundError:
+                    sizes.append(0)
+        return sizes
 
     def status(self):
         with self._lock:
@@ -49,9 +62,13 @@ class ModelTask:
                 self._worker = None
 
     def _check(self):
-        if not model.verified(self._path, self._cancel, self._spec):
-            raise ValueError("现有模型未通过校验，请点击下载模型。")
-        self._update(stage="idle", ready=True, received=self._spec.size)
+        checked = 0
+        for path, spec in self._files:
+            if not model.verified(path, self._cancel, spec):
+                self._update(received=checked)
+                raise ValueError("现有模型未通过校验，请点击下载模型。")
+            checked += spec.size
+        self._update(stage="idle", ready=True, received=self._size)
 
     def download(self):
         if self.status()["ready"]:
@@ -59,8 +76,20 @@ class ModelTask:
         return self._start("connecting", self._download)
 
     def _download(self):
-        model.install(self._path, self._cancel, self._update, self._spec)
-        self._update(stage="idle", ready=True, received=self._spec.size)
+        sizes = self._received_sizes()
+        for index, (path, spec) in enumerate(self._files):
+            model.check_cancel(self._cancel)
+            other_files = sum(sizes) - sizes[index]
+
+            def report(**fields):
+                if "received" in fields:
+                    fields["received"] += other_files
+                self._update(**fields)
+
+            self._update(stage="connecting")
+            model.install(path, self._cancel, report, spec)
+            sizes[index] = spec.size
+        self._update(stage="idle", ready=True, received=self._size)
 
     def cancel(self):
         self._cancel.set()
