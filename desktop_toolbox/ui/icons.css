@@ -5,6 +5,7 @@
 [data-icon="mic"] { --icon: url("vendor/fluent-icons/mic.svg"); }
 [data-icon="speaker-2"] { --icon: url("vendor/fluent-icons/speaker-2.svg"); }
 [data-icon="video-clip"] { --icon: url("vendor/fluent-icons/video-clip.svg"); }
+[data-icon="image-multiple"] { --icon: url("vendor/fluent-icons/image-multiple.svg"); }
 [data-icon="scan-text"] { --icon: url("vendor/fluent-icons/scan-text.svg"); }
 [data-icon="eraser"] { --icon: url("vendor/fluent-icons/eraser.svg"); }
 [data-icon="share"] { --icon: url("vendor/fluent-icons/share.svg"); }

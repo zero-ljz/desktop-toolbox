@@ -24,6 +24,7 @@ METHODS = {
     "ocr": MODEL,
     "removal": (*MODEL, "current_document", "remove", "undo", "select_person"),
     "media": ("status", "start", "cancel", "remove", "download_engine", "pause_download"),
+    "images": ("status", "start", "cancel", "remove", "preview"),
     "transfer": ("status", "networks", "start", "stop", "remove", "set_uploads", "clear_history", "cancel"),
     "disk_analyzer": ("start", "view", "stop"),
 }
@@ -127,10 +128,12 @@ class WebRPC:
         return self.api.disk_analyzer.start(source)
 
     def import_files(self, tool, files, language="auto"):
-        if tool not in ("speech", "ocr", "removal", "media", "transfer"):
+        if tool not in ("speech", "ocr", "removal", "media", "images", "transfer"):
             raise ValueError("工具不支持文件导入。")
         target = getattr(self.api, tool)
         with self.uploads.take(files) as (paths, retained):
+            if tool == "images":
+                return target._add(paths, uploaded=True)
             if tool == "speech":
                 with target._lock:
                     target.import_files(paths, language)

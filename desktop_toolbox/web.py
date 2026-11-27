@@ -118,6 +118,9 @@ def application(api, uploads, host, port, tls, code, ticket):
     def result(request):
         tool, key = request.path_params["tool"], request.path_params["key"]
         attachment = request.query_params.get("download") == "1"
+        if tool == "images":
+            stream, name = api.images._output_source(key, int(request.query_params["taskId"]))
+            return OpenFileResponse(stream, name)
         if tool in ("media", "transfer"):
             try:
                 if tool == "media":

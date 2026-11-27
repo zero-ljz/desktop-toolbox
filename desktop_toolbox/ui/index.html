@@ -20,6 +20,8 @@
   <script type="module" src="synthesis.js"></script>
   <script type="module" src="media.js"></script>
   <link rel="stylesheet" href="media.css">
+  <script type="module" src="images.js"></script>
+  <link rel="stylesheet" href="images.css">
   <script type="module" src="ocr.js"></script>
   <script type="module" src="removal.js"></script>
   <script type="module" src="transfer.js"></script>
@@ -247,6 +249,58 @@
           <span class="media-muted" role="status" id="media-status"></span>
         </div>
         <p class="message" role="alert" id="media-error" hidden></p>
+      </section>
+      <section class="ds-page" id="images" data-tool-icon="image-multiple" aria-labelledby="images-title" hidden>
+        <h1 id="images-title" tabindex="-1">图片批量压缩与转换</h1>
+        <section class="section-card media-card" aria-labelledby="images-queue-title">
+          <div class="media-line">
+            <h2 id="images-queue-title">图片队列 <span class="media-muted" id="images-count"></span></h2>
+            <button class="quiet" type="button" id="images-clear" hidden>清空队列</button>
+          </div>
+          <div id="images-drop" data-file-drop>
+            <span class="icon" data-icon="image-multiple" aria-hidden="true"></span>
+            <div>拖入图片或粘贴截图<small>JPEG、PNG、WebP · 支持多选</small></div>
+            <button class="btn" id="images-files" type="button" disabled>选择图片</button>
+          </div>
+          <ul id="images-list" aria-label="图片队列"></ul>
+          <template id="images-row">
+            <li><div class="images-file"><strong dir="auto"></strong><small></small><span></span></div>
+              <div class="images-row-actions">
+                <button type="button" class="quiet" data-action="preview">预览</button>
+                <button type="button" class="quiet" data-action="save" hidden>保存</button>
+                <button type="button" class="quiet" data-action="remove">移除</button>
+              </div>
+            </li>
+          </template>
+          <p id="images-notice" class="message" role="status" hidden></p>
+        </section>
+        <fieldset class="section-card media-card" id="images-settings" aria-label="转换设置" disabled>
+          <div class="media-fields">
+            <div id="images-format-field"><label id="images-format-label" for="images-format">输出格式</label></div>
+            <div id="images-size-field"><label id="images-size-label" for="images-size">最长边</label></div>
+            <div id="images-custom-field" hidden><label for="images-edge">自定义像素</label>
+              <span class="number-stepper"><input type="number" id="images-edge" min="1" max="32768" step="1" value="1920"></span>
+            </div>
+            <div id="images-quality-field"><label for="images-quality">画质 <output id="images-value" for="images-quality">85</output></label>
+              <input id="images-quality" type="range" min="1" max="100" value="85">
+            </div>
+          </div>
+          <p id="images-hint" class="media-muted"></p>
+        </fieldset>
+        <section class="section-card media-card" id="images-preview" aria-labelledby="images-preview-title" hidden>
+          <div class="media-line"><h2 id="images-preview-title">转换预览</h2><button id="images-hide" class="quiet" type="button">收起预览</button></div>
+          <div class="images-compare">
+            <figure><figcaption>原图 <span id="images-original-meta"></span></figcaption><img id="images-original" alt="转换前的图片"></figure>
+            <figure><figcaption>转换后 <span id="images-output-meta"></span></figcaption><img id="images-output" alt="按当前设置转换的图片"></figure>
+          </div>
+        </section>
+        <div class="actions images-actions">
+          <button type="button" class="btn btn-primary" id="images-run" disabled>开始转换</button>
+          <button type="button" class="btn" id="images-stop" hidden>取消转换</button>
+          <button type="button" class="btn" id="images-save" hidden>保存全部到文件夹</button>
+          <span id="images-status" class="media-muted" role="status"></span>
+        </div>
+        <p id="images-error" class="message" role="alert" hidden></p>
       </section>
       <section class="ds-page" id="ocr" data-tool-icon="scan-text" aria-labelledby="ocr-title" hidden>
         <h1 id="ocr-title" tabindex="-1">图片文字识别</h1>

@@ -96,7 +96,7 @@ async function pasteImage() {
 
 export function resultUrl(tool, key, session) {
   const url = new URL("api/results/" + tool + "/" + encodeURIComponent(key), location.href);
-  if (session != null) url.searchParams.set(tool === "media" ? "taskId" : "session", session);
+  if (session != null) url.searchParams.set(["media", "images"].includes(tool) ? "taskId" : "session", session);
   return url;
 }
 
@@ -118,13 +118,14 @@ function namespace(prefix) {
     get(_, name) { return (...params) => rpc(prefix + name, ...params); }
   });
 }
-for (const tool of ["ocr", "removal", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
+for (const tool of ["ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
   const methods = Object.create(null);
-  if (["ocr", "removal", "media", "speech", "transfer"].includes(tool)) {
+  if (["ocr", "removal", "images", "media", "speech", "transfer"].includes(tool)) {
     methods.import_files = (files, lang) => importFiles(tool, files, lang);
     const image = tool === "ocr" || tool === "removal";
-    const accept = image ? "image/png,image/jpeg" : tool === "transfer" ? "" : "audio/*,video/*,.mkv,.flac,.m4a,.webm";
-    const multiple = tool === "media" || tool === "transfer";
+    const accept = tool === "images" ? "image/png,image/jpeg,image/webp" : image ? "image/png,image/jpeg"
+      : tool === "transfer" ? "" : "audio/*,video/*,.mkv,.flac,.m4a,.webm";
+    const multiple = ["media", "images", "transfer"].includes(tool);
     methods[multiple ? "choose_files" : "open_file"] = async lang =>
       importFiles(tool, await pickFiles(accept, multiple), lang);
   }

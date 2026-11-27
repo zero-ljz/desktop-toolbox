@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import appearance, model, monitor
 from .disk_analyzer import DiskAnalyzer
+from .images import ImageConverter
 from .media import MediaTool
 from .media_runtime import FFmpegRuntime
 from .ocr import ImageTextTool
@@ -35,6 +36,7 @@ class ToolboxAPI(ModelTask):
         self.speech = SpeechTool(directory, file_dialog, engine)
         self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)
         self.media = MediaTool(engine, file_dialog)
+        self.images = ImageConverter(file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self.removal = RemovalTool(directory, file_dialog)
         self.disk_analyzer = DiskAnalyzer(file_dialog)
@@ -82,6 +84,7 @@ class ToolboxAPI(ModelTask):
     def _close(self):
         self.disk_analyzer._close()
         self.media._close()
+        self.images._close()
         self.transfer.stop()
         self.cancel()
         self.speech._close()

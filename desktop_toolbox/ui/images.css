@@ -1,0 +1,28 @@
+#images-drop, #images-list li, .images-row-actions { display: flex; align-items: center; gap: 12px; }
+#images-drop { flex-wrap: wrap; margin-top: 12px; padding: 18px; border: 1px dashed var(--ds-border-hover); border-radius: 8px; }
+#images-drop.dragging { background: var(--ds-accent-surface); }
+#images-drop .icon { font-size: 23px; color: var(--ds-accent); }
+#images-drop > div { flex: 1 1 150px; font-size: 14px; }
+#images-drop small, .images-file small, .images-file span { display: block; color: var(--ds-text-secondary); font-size: 12px; margin-top: 3px; }
+#images-list { list-style: none; padding: 0; margin: 0; max-height: 280px; overflow: auto; }
+#images-list li { flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--ds-border); }
+#images-list li:last-child { border-bottom: 0; }
+.images-file { flex: 1 1 190px; min-width: 0; overflow-wrap: anywhere; }
+.images-file strong { font-size: 13px; font-weight: 600; }
+#images-list [data-state="failed"] .images-file span { color: var(--ds-danger); }
+.images-row-actions { gap: 3px; }
+#images-notice { white-space: pre-line; }
+#images-hint { margin: 12px 0 0; }
+#images-quality { width: 132px; margin: 0; accent-color: var(--ds-accent); }
+#images-value { font-variant-numeric: tabular-nums; padding-inline-start: 4px; }
+#images-edge { max-width: 100px; }
+.images-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.images-compare figure { margin: 10px 0 0; }
+.images-compare figcaption { font-size: 13px; margin-bottom: 6px; }
+.images-compare figcaption span { display: block; font-size: 12px; color: var(--ds-text-secondary); }
+.images-compare img { width: 100%; height: clamp(110px, 25vh, 250px); display: block; object-fit: contain;
+  border: 1px solid var(--ds-border); border-radius: 5px; box-sizing: border-box; background-color: var(--ds-bg-elevated);
+  background-image: conic-gradient(var(--ds-border) 25%, transparent 0 50%, var(--ds-border) 0 75%, transparent 0);
+  background-size: 16px 16px; }
+#images-preview-title, #images-status { overflow-wrap: anywhere; }
+.images-actions { flex-wrap: wrap; }

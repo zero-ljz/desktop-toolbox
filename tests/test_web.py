@@ -2,11 +2,13 @@ import io
 import json
 import tempfile
 import threading
+import time
 import unittest
 from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import quote
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from PIL import Image
 
@@ -151,6 +153,31 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.request("GET", route)[0], 409)
         transfer.clear_history()
         self.assertEqual(self.request("GET", route)[0], 404)
+
+    def test_image_uploads_archive_and_stale_downloads(self):
+        self.pair()
+        data = io.BytesIO()
+        Image.new("RGBA", (24, 16)).save(data, "PNG")
+        handles = [self.upload("图片.png", data.getvalue()) for _ in range(2)]
+        self.assertIn("result", self.rpc("files.import", "images", handles))
+        self.uploads.collect()
+        self.assertFalse(list(Path(self.uploads._root.name).iterdir()))
+        state = self.rpc("images.status")["result"]
+        options = {"format": "WEBP", "edge": 12, "quality": 81}
+        self.assertIn("result", self.rpc("images.start", options, state["taskId"]))
+        deadline = time.monotonic() + 4
+        while self.api.images.status()["running"] and time.monotonic() < deadline:
+            time.sleep(.01)
+        state = self.rpc("images.status")["result"]
+        prefix = "/app/api/results/images/"
+        query = "?taskId=" + str(state["taskId"])
+        single = self.request("GET", prefix + state["items"][0]["id"] + query)[2]
+        self.assertEqual(self.request("HEAD", prefix + "zip" + query)[0], 200)
+        with ZipFile(io.BytesIO(self.request("GET", prefix + "zip" + query)[2])) as archive:
+            self.assertEqual(archive.namelist(), ["图片-转换.webp", "图片-转换 (2).webp"])
+            self.assertEqual(archive.read(archive.namelist()[0]), single)
+        self.assertIn("result", self.rpc("images.remove", "all", state["taskId"]))
+        self.assertEqual(self.request("GET", prefix + "zip" + query)[0], 400)
 
     def test_native_entry_reuses_server_and_lan_pairing_is_revoked(self):
         access = BrowserAccess(self.api)
