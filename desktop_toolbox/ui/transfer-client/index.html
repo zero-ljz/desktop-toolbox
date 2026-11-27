@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>局域网文件互传 · 桌面工具箱</title>
+  <link rel="stylesheet" href="client.css">
+  <script type="module" src="client.js"></script>
+</head>
+<body>
+  <main>
+    <header><div class="brand"><i aria-hidden="true"></i>桌面工具箱</div>
+      <h1>局域网文件互传</h1><p id="connection" role="status">正在连接电脑…</p>
+    </header>
+    <section aria-labelledby="send-heading">
+      <div class="heading"><h2 id="send-heading">发送到电脑</h2></div>
+      <button type="button" id="choose" class="primary" disabled>选择文件</button>
+      <input id="picker" type="file" multiple hidden>
+      <p id="receive-off" hidden>电脑已关闭文件接收。</p>
+      <ul id="queue" aria-label="发送队列"></ul>
+    </section>
+    <section aria-labelledby="download-heading">
+      <div class="heading"><h2 id="download-heading">从电脑下载</h2>
+        <button type="button" id="refresh" class="text">刷新</button>
+      </div>
+      <p id="empty">正在读取文件列表…</p>
+      <ul id="shared"></ul>
+    </section>
+  </main>
+</body>
+</html>

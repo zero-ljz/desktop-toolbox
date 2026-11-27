@@ -1,0 +1,200 @@
+import errno
+import json
+import re
+import secrets
+import shutil
+import socket
+import threading
+from contextlib import contextmanager, suppress
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path, PureWindowsPath
+from tempfile import NamedTemporaryFile
+from urllib.parse import quote, unquote
+
+
+ASSETS = Path(__file__).with_name("ui") / "transfer-client"
+CONTENT_TYPES = {"": ("index.html", "text/html"), "client.css": ("client.css", "text/css"),
+                 "client.js": ("client.js", "text/javascript"), "format.js": ("format.js", "text/javascript")}
+CHUNK = 256 * 1024
+
+
+class TransferError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def disconnect(connection):
+    with suppress(OSError):
+        connection.shutdown(socket.SHUT_RDWR)
+    # On Winsock a pending read on makefile() can outlive shutdown and close().
+    # Detach before closing the handle so the stream cannot close a reused handle.
+    with suppress(OSError):
+        handle = connection.detach()
+        if handle != -1:
+            socket.close(handle)
+
+
+class ShareServer(ThreadingHTTPServer):
+    daemon_threads = False
+    allow_reuse_address = False
+
+    def __init__(self, address, tool):
+        super().__init__((address, 0), ShareRequest)
+        self.tool = tool
+        self.prefix = "/" + secrets.token_urlsafe(24) + "/"
+        self.origin = f"http://{address}:{self.server_port}"
+        self.url = self.origin + self.prefix
+        self._sockets = set()
+        self._lock = threading.Lock()
+
+    def process_request(self, request, client_address):
+        request.settimeout(45)
+        with self._lock:
+            if len(self._sockets) >= 32:
+                super().shutdown_request(request)
+                return
+            self._sockets.add(request)
+        super().process_request(request, client_address)
+
+    def shutdown_request(self, request):
+        super().shutdown_request(request)
+        with self._lock:
+            self._sockets.discard(request)
+
+    def close_connections(self):
+        with self._lock:
+            for request in self._sockets:
+                disconnect(request)
+
+
+def upload_name(encoded):
+    try:
+        name = unquote(encoded, errors="strict")
+    except UnicodeError:
+        name = ""
+    if (not name or re.search(r'[<>:"/\\|?*\x00-\x1f]', name) or name.endswith((".", " "))
+            or PureWindowsPath(name).is_reserved() or len(name.encode("utf-16-le")) > 480):
+        raise TransferError(400, "文件名无法在 Windows 上保存，请重命名后再试。")
+    return name
+
+
+class ShareRequest(BaseHTTPRequestHandler):
+    server_version = "DesktopToolbox"
+    sys_version = ""
+
+    def log_message(self, *args):
+        pass  # The request path contains the private session link.
+
+    def _headers(self, code, mime, size, filename=None):
+        self.send_response(code)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(size))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; "
+                         "object-src 'none'; base-uri 'none'; form-action 'none'")
+        if filename:
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(filename, safe=""))
+        self.end_headers()
+        self._sent = True
+
+    def _body(self, code, mime, body):
+        self._headers(code, mime, len(body))
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, code, value):
+        self._body(code, "application/json; charset=utf-8", json.dumps(value, ensure_ascii=False).encode())
+
+    def do_GET(self):
+        self._sent = False
+        try:
+            if not self.path.startswith(self.server.prefix):
+                raise TransferError(404, "共享链接无效，请重新扫码。")
+            route = self.path[len(self.server.prefix):]
+            if self.command == "POST":
+                if route != "upload":
+                    raise TransferError(404, "找不到该操作。")
+                origin = self.headers.get("Origin")
+                if origin and origin != self.server.origin:
+                    raise TransferError(403, "请从共享页面发送文件。")
+                self._upload()
+            elif route in CONTENT_TYPES:
+                asset, mime = CONTENT_TYPES[route]
+                self._body(200, mime + "; charset=utf-8", (ASSETS / asset).read_bytes())
+            elif route == "files":
+                self._json(200, self.server.tool._manifest())
+            elif route.startswith("download/"):
+                self._download(route.removeprefix("download/"))
+            else:
+                raise TransferError(404, "找不到该文件。")
+        except TransferError as exc:
+            if not self._sent:
+                with suppress(OSError):
+                    self._json(exc.code, {"error": str(exc)})
+        except OSError:
+            if not self._sent:
+                with suppress(OSError):
+                    self._json(500, {"error": "读写失败，请检查文件权限和磁盘空间。"})
+
+    do_HEAD = do_GET
+    do_POST = do_GET
+
+    @contextmanager
+    def _job(self, direction, name, size):
+        tool = self.server.tool
+        key, folder = tool._begin(self.server, direction, name, size, self.connection, self.client_address[0])
+        try:
+            yield key, folder
+        except (OSError, TransferError) as exc:
+            if isinstance(exc, (ConnectionError, TimeoutError)):
+                problem = TransferError(408, "连接已中断，请重新传输。")
+            elif isinstance(exc, TransferError):
+                problem = exc
+            elif exc.errno == errno.ENOSPC:
+                problem = TransferError(507, "接收目录的磁盘空间不足。")
+            else:
+                problem = TransferError(500, "读写失败，请检查文件权限和磁盘空间。")
+            tool._finish(key, error=str(problem))
+            raise problem
+
+    def _copy(self, key, read, write, size):
+        count = 0
+        while count < size:
+            block = read(min(CHUNK, size - count))
+            if not block:
+                raise TransferError(400, "文件传输中断，请重试。")
+            write(block)
+            count += len(block)
+            self.server.tool._progress(key, count)
+
+    def _download(self, file_id):
+        tool = self.server.tool
+        source, name, size = tool._source(file_id)
+        with source:
+            if self.command == "HEAD":
+                self._headers(200, "application/octet-stream", size, filename=name)
+                return
+            with self._job("send", name, size) as (key, _):
+                self._headers(200, "application/octet-stream", size, filename=name)
+                self._copy(key, source.read, self.wfile.write, size)
+                tool._finish(key)
+
+    def _upload(self):
+        length = self.headers.get("Content-Length", "")
+        if self.headers.get("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,19}", length):
+            raise TransferError(411, "上传需要提供有效的文件大小。")
+        size = int(length)
+        name = upload_name(self.headers.get("X-File-Name", ""))
+        with self._job("receive", name, size) as (key, folder):
+            folder.mkdir(parents=True, exist_ok=True)
+            if size > shutil.disk_usage(folder).free:
+                raise TransferError(507, "接收目录的磁盘空间不足。")
+            with NamedTemporaryFile(dir=folder, prefix=".transfer-", suffix=".part", delete_on_close=False) as output:
+                temp = Path(output.name)
+                self._copy(key, self.rfile.read1, output.write, size)
+                output.close()
+                saved = self.server.tool._finish(key, temp=temp)
+        self._json(201, {"name": saved})

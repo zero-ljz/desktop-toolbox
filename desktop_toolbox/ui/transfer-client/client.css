@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light dark; --bg: #f4f6f8; --surface: #fff; --fg: #19232b; --muted: #536470;
+  --border: #d8dfe4; --accent: #075c85; --tint: #e5f2f8; --success: #187451;
+  font: 16px/1.5 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #171c20; --surface: #22282d; --fg: #edf1f5; --muted: #aec0ca;
+    --border: #3a454d; --accent: #91d5fb; --tint: #303f49; --success: #81d6af; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--fg); background: var(--bg); }
+main { max-width: 620px; padding: clamp(24px, 6vw, 48px) 18px; margin: auto; }
+header { margin-bottom: 24px; }
+.brand, #connection { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.brand i { width: 14px; height: 14px; background: conic-gradient(transparent 25%, var(--accent) 0 75%, transparent 0) 0 0/8px 8px; }
+h1 { margin: 12px 0 4px; font-size: clamp(27px, 6vw, 34px); letter-spacing: -.045em; }
+#connection { margin: 0; }
+#connection::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+#connection.online::before { background: var(--success); }
+section { padding: 17px; margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.heading, li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+h2 { margin: 0; font-size: 17px; }
+p, small { color: var(--muted); font-size: 14px; }
+section p { margin: 12px 0 2px; }
+button, a { font: inherit; cursor: pointer; }
+button, .download { padding: 8px 14px; min-height: 42px; border: 0; border-radius: 6px; font-weight: 600; font-size: 14px; }
+.primary { color: var(--surface); background: var(--accent); margin-top: 14px; width: 100%; }
+button:disabled { opacity: .55; cursor: default; }
+.text { color: var(--accent); background: transparent; }
+.download { color: var(--accent); background: var(--tint); text-decoration: none; white-space: nowrap; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { align-items: center; border-top: 1px solid var(--border); padding: 12px 0; }
+li:first-child { margin-top: 12px; }
+li:last-child { padding-bottom: 0; }
+li > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+li strong { font-size: 15px; }
+li small, progress { display: block; }
+progress { height: 6px; width: 100%; margin-top: 6px; accent-color: var(--accent); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

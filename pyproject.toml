@@ -14,6 +14,7 @@ dependencies = [
     "rapidocr==3.10.0",
     "onnxruntime==1.32.0",
     "pillow>=12,<14",
+    "segno>=1.6.6,<2",
 ]
 
 [tool.uv]

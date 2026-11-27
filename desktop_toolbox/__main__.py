@@ -17,7 +17,14 @@ def main(model_dir=None):
         "桌面工具箱", str(page), js_api=api,
         width=1080, height=750, min_size=(520, 560),
     )
+
+    def bind_file_drop():
+        from webview.dom import DOMEventHandler
+
+        window.dom.get_element("#transfer-drop").on("drop", DOMEventHandler(api.transfer._drop, prevent_default=True))
+
     window.events.closing += api._close
+    window.events.loaded += bind_file_drop
     window.events.shown += lambda: set_caption_theme(window, api.get_theme())
     webview.start(gui="edgechromium")
 

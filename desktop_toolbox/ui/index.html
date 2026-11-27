@@ -16,6 +16,8 @@
   <script type="module" src="speech.js"></script>
   <script type="module" src="ocr.js"></script>
   <script type="module" src="removal.js"></script>
+  <script type="module" src="transfer.js"></script>
+  <link rel="stylesheet" href="transfer.css">
 </head>
 <body class="ds-settings">
   <div class="app-container">
@@ -212,6 +214,69 @@
           </div>
         </section>
       </section>
+      <section class="ds-page" id="transfer" data-tool-icon="&#xE968;" aria-labelledby="transfer-title" hidden>
+        <h1 id="transfer-title" tabindex="-1">局域网文件互传</h1>
+        <section class="section-card transfer-card" aria-labelledby="transfer-connect-title">
+          <div class="transfer-head">
+            <h2 id="transfer-connect-title">设备连接</h2>
+            <span id="transfer-status" class="transfer-status" role="status">共享未开启</span>
+          </div>
+          <div id="transfer-setup">
+            <p class="transfer-caption">将两台设备连入同一局域网，开启共享后即可扫码收发文件。</p>
+            <div class="transfer-controls">
+              <label for="transfer-network">本机地址</label>
+              <select id="transfer-network" disabled></select>
+              <button id="transfer-refresh" class="quiet" type="button" disabled>刷新地址</button>
+              <button id="transfer-start" class="btn btn-primary" type="button" disabled>开启共享</button>
+            </div>
+          </div>
+          <div id="transfer-session" hidden>
+            <img id="transfer-qr" alt="在另一台设备上扫描二维码打开传输页面">
+            <div class="transfer-session-info">
+              <strong>扫码连接这台电脑</strong>
+              <p class="transfer-caption">同一局域网内，持有链接的设备可访问本次共享。</p>
+              <input id="transfer-url" readonly aria-label="共享链接">
+              <div class="transfer-controls">
+                <button id="transfer-copy" class="btn" type="button">复制链接</button>
+                <button id="transfer-stop" class="quiet" type="button">关闭共享</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <p id="transfer-error" class="message" role="alert" hidden></p>
+        <div class="transfer-columns">
+          <section class="section-card transfer-card" aria-labelledby="transfer-send-title">
+            <div class="transfer-head"><h2 id="transfer-send-title">共享文件</h2><span id="transfer-count"></span></div>
+            <div id="transfer-drop">
+              <span class="icon" aria-hidden="true">&#xE8E5;</span>
+              <span>拖入要共享的文件</span>
+              <button id="transfer-files" class="btn" type="button" disabled>选择文件</button>
+            </div>
+            <p id="transfer-drop-notice" role="status" class="transfer-caption" hidden></p>
+            <ul id="transfer-shared" class="transfer-list"></ul>
+          </section>
+          <section class="section-card transfer-card" aria-labelledby="transfer-receive-title">
+            <div class="transfer-head"><h2 id="transfer-receive-title">接收文件</h2>
+              <label><input id="transfer-uploads" type="checkbox" disabled> 允许上传</label>
+            </div>
+            <div class="transfer-folder">
+              <span class="transfer-caption">保存到</span>
+              <strong id="transfer-folder" dir="auto"></strong>
+              <div class="transfer-controls">
+                <button id="transfer-choose" class="btn" type="button" disabled>更改目录</button>
+                <button id="transfer-open" class="quiet" type="button" disabled>打开目录</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="section-card transfer-card" aria-labelledby="transfer-history-title">
+          <div class="transfer-head"><h2 id="transfer-history-title">传输记录</h2>
+            <button id="transfer-clear" class="quiet" type="button" disabled>清除已结束记录</button>
+          </div>
+          <p id="transfer-empty" class="transfer-caption">暂无传输记录</p>
+          <ul id="transfer-jobs" class="transfer-list"></ul>
+        </section>
+      </section>
       <section class="ds-page" id="settings" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title" tabindex="-1">设置</h1>
         <div class="section-card">
@@ -232,7 +297,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">桌面工具箱</span>
-              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建。翻译、语音转文字、图片文字识别和图片物体消除均在本机运行。</div>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具和局域网文件互传。</div>
             </div>
             <span class="setting-desc">版本 0.1.0</span>
           </div>

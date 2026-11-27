@@ -8,6 +8,7 @@ from .ocr import ImageTextTool
 from .removal import RemovalTool
 from .speech import SpeechTool
 from .task import ModelTask
+from .transfer import TransferTool
 from .translation import LANGUAGES, MAX_CHARS, Translator
 
 
@@ -18,6 +19,7 @@ class ToolboxAPI(ModelTask):
         self.speech = SpeechTool(directory, file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self.removal = RemovalTool(directory, file_dialog)
+        self.transfer = TransferTool(directory.parent, file_dialog)
         self._theme_file = directory.parent / "theme.txt"
         self._on_theme_change = on_theme_change
         self._translator = Translator()
@@ -56,6 +58,7 @@ class ToolboxAPI(ModelTask):
         return self._start("loading", run, output="", elapsed=0)
 
     def _close(self):
+        self.transfer.stop()
         self.cancel()
         self.speech.cancel()
         self.ocr.cancel()
