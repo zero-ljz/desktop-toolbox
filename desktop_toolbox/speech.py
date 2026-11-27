@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 
 from . import model
+from .awake import AwakeTool
 from .file_import import clipboard_files, single_file
 from .task import ModelTask
 from .transcription import speech_worker
@@ -28,7 +29,8 @@ def srt_time(milliseconds):
 
 
 class SpeechTool(ModelTask):
-    def __init__(self, directory, file_dialog, engine):
+    def __init__(self, directory, file_dialog, engine, awake=None):
+        self._awake = awake or AwakeTool()
         self._dialog = file_dialog
         self._engine = engine
         self._segments = []
@@ -53,24 +55,24 @@ class SpeechTool(ModelTask):
             return {**self._state, "session": self._session, "offset": offset,
                     "segments": self._segments[offset:], "engine": self._engine.status("ffmpeg")}
 
-    def open_file(self, language):
+    def open_file(self, language, keep_awake=False):
         from webview import FileDialog
 
         files = self._dialog(FileDialog.OPEN, file_types=(MEDIA_FILTER, "所有文件 (*.*)"))
         if files:
-            self.import_files(files, language)
+            self.import_files(files, language, keep_awake)
 
-    def import_files(self, paths, language):
+    def import_files(self, paths, language, keep_awake=False):
         path = single_file(clipboard_files() if paths is None else paths)
-        self._begin(path, language)
+        self._begin(path, language, keep_awake)
 
-    def record(self, language):
-        self._begin(None, language)
+    def record(self, language, keep_awake=False):
+        self._begin(None, language, keep_awake)
 
-    def import_link(self, text, language):
-        self._begin(None, language, url=shared_url(text))
+    def import_link(self, text, language, keep_awake=False):
+        self._begin(None, language, keep_awake, url=shared_url(text))
 
-    def _begin(self, path, language, url=None):
+    def _begin(self, path, language, keep_awake, url=None):
         with self._lock:
             if language not in LANGUAGES:
                 raise ValueError("请选择支持的语音语言。")
@@ -84,13 +86,15 @@ class SpeechTool(ModelTask):
             self._finish = self._context.Event()
             self._session += 1
             self._segments.clear()
+
             def work():
-                if url:
-                    # The parent owns the directory even if a blocked network worker must be killed.
-                    with TemporaryDirectory(prefix="toolbox-speech-") as directory:
-                        self._listen(None, language, executable, url, directory)
-                else:
-                    self._listen(path, language, executable)
+                with self._awake._task("语音转写", keep_awake):
+                    if url:
+                        # The parent owns the directory even if a blocked network worker must be killed.
+                        with TemporaryDirectory(prefix="toolbox-speech-") as directory:
+                            self._listen(None, language, executable, url, directory)
+                    else:
+                        self._listen(path, language, executable)
 
             name = "网络视频" if url else (path.name if path else "麦克风录音")
             self._start("resolving" if url else "opening", work, name=name,

@@ -26,6 +26,7 @@
   <script type="module" src="removal.js"></script>
   <script type="module" src="transfer.js"></script>
   <link rel="stylesheet" href="transfer.css">
+  <script type="module" src="awake.js"></script>
   <script type="module" src="monitor.js"></script>
   <link rel="stylesheet" href="monitor.css">
   <script type="module" src="storage.js"></script>
@@ -104,6 +105,7 @@
             </div>
           </div>
           <div class="speech-language"><label for="speech-lang">语音语言</label><div id="speech-picker"></div></div>
+          <label class="task-awake" data-awake-option hidden><input type="checkbox" class="winui-checkbox" id="speech-awake" disabled>转写期间保持主机唤醒</label>
           <form id="speech-link-form" hidden>
             <textarea id="speech-link-text" class="input-text" rows="2" aria-label="视频链接或分享文案" placeholder="粘贴视频链接或整段分享文案" required></textarea>
             <button id="speech-link-start" class="btn btn-primary" type="submit">开始转写</button>
@@ -239,6 +241,7 @@
             <button type="button" class="btn" id="media-preview" hidden>预览片段开头</button>
           </div>
           <video id="media-player" controls playsinline hidden aria-label="片段预览"></video>
+          <label class="task-awake" data-awake-option hidden><input type="checkbox" class="winui-checkbox" id="media-awake">处理期间保持主机唤醒</label>
           <p id="media-hint" class="media-muted"></p>
           <div class="media-folder" data-desktop-only><span class="media-muted">保存到</span><strong id="media-folder">各源文件所在目录</strong>
             <button type="button" id="media-choose" class="quiet">更改目录</button>
@@ -527,6 +530,40 @@
           </div>
           <div id="monitor-fields"></div>
         </section>
+      </section>
+      <section class="ds-page" id="awake" data-tool-icon="drink-coffee" aria-labelledby="awake-title" hidden>
+        <h1 id="awake-title" tabindex="-1">保持唤醒</h1>
+        <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
+        <div class="section-card awake-summary" role="status">
+          <span class="model-icon icon" data-icon="drink-coffee" aria-hidden="true"></span>
+          <div><strong id="awake-state">正在读取主机状态…</strong>
+            <div class="setting-desc" id="awake-detail"></div></div>
+        </div>
+        <form id="awake-form">
+          <fieldset class="section-card" id="awake-settings" aria-label="唤醒设置" disabled>
+            <div class="setting-row">
+              <span class="setting-info setting-label" id="awake-mode-label">保持时长</span>
+              <div class="segmented-control" role="radiogroup" aria-labelledby="awake-mode-label">
+                <label><input type="radio" name="awake-mode" value="timed" checked><span>定时</span></label>
+                <label><input type="radio" name="awake-mode" value="manual"><span>直到手动关闭</span></label>
+              </div>
+            </div>
+            <div class="setting-row" id="awake-time-row">
+              <label class="setting-info setting-label" for="awake-minutes">时长（分钟）</label>
+              <span class="number-stepper"><input type="number" id="awake-minutes" value="60" min="1" step="1" required></span>
+            </div>
+            <label class="setting-row" for="awake-display">
+              <span class="setting-info"><span class="setting-label">屏幕保持常亮</span>
+                <span class="setting-desc" id="awake-display-note">关闭时，屏幕可按系统设置熄灭。</span></span>
+              <input class="winui-checkbox" type="checkbox" id="awake-display" aria-describedby="awake-display-note">
+            </label>
+          </fieldset>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" id="awake-start" disabled>开始保持唤醒</button>
+            <button class="btn" type="button" id="awake-stop" hidden>结束手动唤醒</button>
+          </div>
+        </form>
+        <p class="message" role="alert" id="awake-error" hidden></p>
       </section>
       <section class="ds-page" id="storage" data-tool-icon="hard-drive" aria-labelledby="storage-title" hidden>
         <header class="storage-head">

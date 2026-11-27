@@ -19,6 +19,7 @@ from .transfer_http import TransferError, upload_name
 MODEL = ("configuration", "status", "download", "cancel")
 METHODS = {
     "": (*MODEL, "translate", "get_theme", "set_theme", "system_snapshot"),
+    "awake": ("configuration", "status", "start", "stop"),
     "speech": (*MODEL, "import_link", "download_engine", "pause_download"),
     "synthesis": (*MODEL, "synthesize"),
     "ocr": MODEL,
@@ -128,7 +129,7 @@ class WebRPC:
             return self.api.disk_analyzer._start_folder(Path(folder))
         return self.api.disk_analyzer.start(source)
 
-    def import_files(self, tool, files, language="auto"):
+    def import_files(self, tool, files, language="auto", keep_awake=False):
         if tool not in ("speech", "ocr", "removal", "media", "images", "transfer"):
             raise ValueError("工具不支持文件导入。")
         target = getattr(self.api, tool)
@@ -137,7 +138,7 @@ class WebRPC:
                 return target._add(paths, uploaded=True)
             if tool == "speech":
                 with target._lock:
-                    target.import_files(paths, language)
+                    target.import_files(paths, language, keep_awake)
                     retained[paths[0]] = target._worker.is_alive
                 return None
             if tool == "media" or tool == "transfer":

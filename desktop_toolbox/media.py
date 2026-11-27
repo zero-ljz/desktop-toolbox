@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 
 
+from .awake import AwakeTool
 from .file_import import clipboard_files
 from .media_ffmpeg import clip_range, input_args, inspect_media, plan_export
 from .process_env import external_environment
@@ -17,7 +18,8 @@ from .transfer import open_verified_file, publish_file
 
 
 class MediaTool:
-    def __init__(self, engine, file_dialog):
+    def __init__(self, engine, file_dialog, awake=None):
+        self._awake = awake or AwakeTool()
         self._dialog = file_dialog
         self._engine = engine
         self._lock = threading.RLock()
@@ -185,6 +187,7 @@ class MediaTool:
             if not self._items:
                 raise ValueError("请先添加文件。")
             self._cancelled = False
+            self._notice = ""
             self._task_id += 1
             self._output_stats.clear()
             for item in self._items.values():
@@ -195,23 +198,30 @@ class MediaTool:
 
     def _run(self, options, settings):
         try:
-            for key, item in self._items.items():
-                with self._lock:
-                    if self._cancelled:
-                        break
-                    item["state"] = "active"
-                try:
-                    self._export(item, options, settings.get(key, {}))
-                except Exception as exc:
-                    with self._lock:
-                        item.update(state="cancelled" if self._cancelled else "failed",
-                                    detail="" if self._cancelled else str(exc))
+            with self._awake._task("音视频转换", options.get("keepAwake", False)):
+                self._run_queue(options, settings)
+        except Exception as exc:
+            with self._lock:
+                self._notice = str(exc)
         finally:
             with self._lock:
                 for item in self._items.values():
                     if item["state"] == "queued":
                         item["state"] = "cancelled"
                 self._worker = None
+
+    def _run_queue(self, options, settings):
+        for key, item in self._items.items():
+            with self._lock:
+                if self._cancelled:
+                    break
+                item["state"] = "active"
+            try:
+                self._export(item, options, settings.get(key, {}))
+            except Exception as exc:
+                with self._lock:
+                    item.update(state="cancelled" if self._cancelled else "failed",
+                                detail="" if self._cancelled else str(exc))
 
     def _export(self, item, options, settings):
         path = Path(item["path"])

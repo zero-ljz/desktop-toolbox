@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from . import appearance, model, monitor
+from .awake import AwakeTool
 from .disk_analyzer import DiskAnalyzer
 from .images import ImageConverter
 from .media import MediaTool
@@ -33,9 +34,10 @@ class ToolboxAPI(ModelTask):
         directory = model_dir
         super().__init__(directory, model.TRANSLATION)
         engine = FFmpegRuntime(directory.parent / "ffmpeg")
-        self.speech = SpeechTool(directory, file_dialog, engine)
+        self.awake = AwakeTool()
+        self.speech = SpeechTool(directory, file_dialog, engine, self.awake)
         self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)
-        self.media = MediaTool(engine, file_dialog)
+        self.media = MediaTool(engine, file_dialog, self.awake)
         self.images = ImageConverter(file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self.removal = RemovalTool(directory, file_dialog)
@@ -82,6 +84,7 @@ class ToolboxAPI(ModelTask):
         return self._start("loading", run, output="", elapsed=0)
 
     def _close(self):
+        self.awake._close()
         self.disk_analyzer._close()
         self.media._close()
         self.images._close()

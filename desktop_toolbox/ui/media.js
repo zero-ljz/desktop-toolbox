@@ -255,7 +255,7 @@ function initialize() {
   el("run").onclick = () => act("正在提交…", async () => {
     clearPreview();
     const size = el("size").value;
-    await api.start({ mode, format: formatPicker.getValue(), height: heightPicker.getValue(),
+    await api.start({ mode, keepAwake: el("awake").checked, format: formatPicker.getValue(), height: heightPicker.getValue(),
       size: size === "" ? null : Number(size), cut: cutPicker.getValue() }, Object.fromEntries(settings));
   });
   el("stop").onclick = () => act("正在取消…", () => api.cancel(state.taskId));

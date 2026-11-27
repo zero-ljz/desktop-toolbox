@@ -37,4 +37,4 @@ class FileImportTests(unittest.TestCase):
                 speech.import_files(None, "ja")
             with self.assertRaises(ValueError):
                 speech.import_files([str(path), str(path)], "ja")
-            begin.assert_called_once_with(path, "ja")
+            begin.assert_called_once_with(path, "ja", False)

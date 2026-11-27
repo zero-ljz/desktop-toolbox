@@ -20,6 +20,7 @@ dependencies = [
     "qtpy>=2.4,<3; sys_platform == 'linux'",
     "starlette>=1.10,<2",
     "uvicorn>=0.35,<1",
+    "jeepney>=0.8,<1 ; sys_platform == 'linux'",
 ]
 
 [tool.uv]

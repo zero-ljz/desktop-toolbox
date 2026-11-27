@@ -35,7 +35,7 @@ function pickFiles(accept, multiple) {
   });
 }
 
-async function importFiles(tool, files, language = "auto") {
+async function importFiles(tool, files, language = "auto", keepAwake = false) {
   if (!files.length) return;
   if (["ocr", "removal", "speech"].includes(tool) && files.length !== 1) throw new Error("请一次选择一个文件。");
   const panel = document.createElement("div");
@@ -79,7 +79,7 @@ async function importFiles(tool, files, language = "auto") {
   } finally {
     panel.remove();
   }
-  return rpc("files.import", tool, ids, language);
+  return rpc("files.import", tool, ids, language, keepAwake);
 }
 
 async function pasteImage() {
@@ -118,16 +118,16 @@ function namespace(prefix) {
     get(_, name) { return (...params) => rpc(prefix + name, ...params); }
   });
 }
-for (const tool of ["ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
+for (const tool of ["awake", "ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
   const methods = Object.create(null);
   if (["ocr", "removal", "images", "media", "speech", "transfer"].includes(tool)) {
-    methods.import_files = (files, lang) => importFiles(tool, files, lang);
+    methods.import_files = (files, lang, keepAwake) => importFiles(tool, files, lang, keepAwake);
     const image = tool === "ocr" || tool === "removal";
     const accept = tool === "images" ? "image/png,image/jpeg,image/webp" : image ? "image/png,image/jpeg"
       : tool === "transfer" ? "" : "audio/*,video/*,.mkv,.flac,.m4a,.webm";
     const multiple = ["media", "images", "transfer"].includes(tool);
-    methods[multiple ? "choose_files" : "open_file"] = async lang =>
-      importFiles(tool, await pickFiles(accept, multiple), lang);
+    methods[multiple ? "choose_files" : "open_file"] = async (lang, keepAwake) =>
+      importFiles(tool, await pickFiles(accept, multiple), lang, keepAwake);
   }
   if (tool === "ocr") methods.paste = async () => importFiles(tool, [await pasteImage()]);
   if (["speech", "synthesis", "removal"].includes(tool)) methods.export = (key, session) => downloadResult(tool, key, session);

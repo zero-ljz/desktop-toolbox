@@ -28,6 +28,7 @@ function renderControls() {
   const available = state.ready && state.engine.ready && !pending && !busy;
   renderFFmpegCard(el("engine"), state.engine, pending);
   el("file").disabled = !available;
+  el("awake").disabled = !available;
   el("link").disabled = !available;
   el("link-text").disabled = !available;
   el("link-start").disabled = !available;
@@ -136,7 +137,7 @@ async function initialize() {
   el("engine-download").onclick = () => invoke(() =>
     downloadingFFmpeg(state.engine.stage) ? api.pause_download() : api.download_engine());
   el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel(state.taskId) : api.download());
-  el("file").onclick = () => invoke(() => api.open_file(picker.getValue()));
+  el("file").onclick = () => invoke(() => api.open_file(picker.getValue(), el("awake").checked));
   const form = el("link-form");
   const input = el("link-text");
   function showLinkForm(show) {
@@ -146,7 +147,7 @@ async function initialize() {
   }
   function importLink(text) {
     return invoke(async () => {
-      await api.import_link(text, picker.getValue());
+      await api.import_link(text, picker.getValue(), el("awake").checked);
       showLinkForm(false);
       input.value = "";
     });
@@ -156,7 +157,7 @@ async function initialize() {
     event.preventDefault();
     importLink(input.value);
   };
-  bindFileImport(page, el("file"), paths => invoke(() => api.import_files(paths, picker.getValue())), importLink);
+  bindFileImport(page, el("file"), paths => invoke(() => api.import_files(paths, picker.getValue(), el("awake").checked)), importLink);
   if (inBrowser) {
     function discardRecording() {
       const link = el("save-recording");
@@ -180,7 +181,7 @@ async function initialize() {
         link.download = recordedFile.name;
       }
       if (recordedFile) {
-        await api.import_files([recordedFile], recordingLanguage);
+        await api.import_files([recordedFile], recordingLanguage, el("awake").checked);
         discardRecording();
       } else {
         const current = new BrowserRecorder();
@@ -191,7 +192,7 @@ async function initialize() {
     });
     window.addEventListener("pagehide", () => recorder?.release());
   } else {
-    el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue()));
+    el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue(), el("awake").checked));
   }
   el("stop").onclick = () => invoke(async () => {
     if (recorder) {
