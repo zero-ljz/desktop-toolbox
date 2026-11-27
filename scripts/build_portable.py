@@ -1,5 +1,6 @@
-"""Build the Windows x64 portable archive or the macOS arm64 disk image."""
+"""Build a Windows x64 archive, macOS arm64 disk image, or Linux x64 AppImage."""
 
+import ctypes.util
 import os
 import platform
 import shutil
@@ -17,13 +18,20 @@ NAME = "DesktopToolbox"
 def main():
     if sys.platform == "darwin" and platform.machine() == "arm64":
         suffix = "macos-arm64.dmg"
-    elif sys.platform == "win32":
+    elif sys.platform == "linux" and platform.machine() == "x86_64":
+        suffix = "linux-x64.AppImage"
+        from appimage import prepare_tool, build_appimage
+
+        if not ctypes.util.find_library("portaudio"):
+            raise SystemExit("构建需要 PortAudio 系统库；Debian/Ubuntu 请安装 libportaudio2。")
+        appimagetool = prepare_tool(ROOT / "dist" / ".tools")
+    elif sys.platform == "win32" and platform.machine().lower() in {"amd64", "x86_64"}:
         suffix = "windows-x64-portable.7z"
         seven_zip = shutil.which("7z") or Path(os.environ["ProgramFiles"]) / "7-Zip" / "7z.exe"
         if not Path(seven_zip).is_file():
             raise SystemExit("请安装 7-Zip，或将 7z.exe 所在目录加入 PATH。")
     else:
-        raise SystemExit("请在原生 Apple Silicon macOS 或 Windows x64 环境中构建。")
+        raise SystemExit("请在原生 Apple Silicon macOS、Windows x64 或 Linux x86_64 环境中构建。")
 
     with (ROOT / "pyproject.toml").open("rb") as config:
         version = tomllib.load(config)["project"]["version"]
@@ -48,6 +56,8 @@ def main():
             subprocess.run(["hdiutil", "create", "-srcfolder", image_root, "-volname", NAME,
                             "-fs", "HFS+", "-format", "UDZO", staged_archive], check=True)
             subprocess.run(["hdiutil", "verify", staged_archive], check=True)
+        elif sys.platform == "linux":
+            build_appimage(stage / NAME, staged_archive, appimagetool, ROOT, version)
         else:
             subprocess.run([seven_zip, "a", "-t7z", "-mx=9", "-m0=LZMA2:d=64m", "-mf=off",
                             staged_archive, NAME], check=True, cwd=stage)

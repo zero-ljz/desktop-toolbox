@@ -15,6 +15,7 @@ import psutil
 import webview
 
 from .disk_allocation import allocated_bytes
+from .process_env import external_environment
 
 
 EXTENSIONS = {
@@ -289,7 +290,7 @@ class DiskAnalyzer:
         elif os.name == "nt":
             subprocess.Popen(f'explorer.exe /select,"{path}"', executable=Path(os.environ["SystemRoot"]) / "explorer.exe")
         else:
-            subprocess.Popen(["xdg-open", str(path.parent)])
+            subprocess.Popen(["xdg-open", str(path.parent)], env=external_environment())
 
     def _dispose(self):
         if self._db:

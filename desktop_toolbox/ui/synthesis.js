@@ -17,7 +17,7 @@ function controls() {
   el("stop").hidden = !busy;
   el("stop").disabled = pending;
   el("export").disabled = pending || audioVersion !== state.version;
-  el("download").disabled = pending || ["checking", "verifying"].includes(state.stage);
+  el("download").disabled = !config.supported || pending || ["checking", "verifying"].includes(state.stage);
 }
 
 async function loadAudio(version, size) {
@@ -43,6 +43,7 @@ async function refresh() {
   if (state && next.revision < state.revision) return;
   state = next;
   renderModelCard(card, state, config.size, config.backend);
+  if (!config.supported) card.querySelector(".model-caption [role=status]").textContent = "当前系统暂不支持";
   const labels = {
     loading: "正在准备语音引擎…", synthesizing: "正在合成…", cancelled: "已停止合成",
     done: `音频 ${state.duration} 秒 · 合成耗时 ${state.elapsed} 秒`

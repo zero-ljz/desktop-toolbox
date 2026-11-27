@@ -28,7 +28,7 @@ def wait_for_engine(engine, name=None):
 
 class RuntimeTests(unittest.TestCase):
     def test_explicit_download_integrity_and_offline_restart(self):
-        target = "win32-x64" if sys.platform == "win32" else "darwin-arm64"
+        target = {"win32": "win32-x64", "darwin": "darwin-arm64", "linux": "linux-x64"}[sys.platform]
         raw = b"local test runtime"
         compressed = gzip.compress(raw)
         specs = [(name, len(compressed), hashlib.sha256(compressed).hexdigest(),

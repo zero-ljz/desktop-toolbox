@@ -16,16 +16,22 @@ dependencies = [
     "segno>=1.6.6,<2",
     "yt-dlp[default]>=2026.11.23",
     "psutil>=7.2,<8",
+    "pyside6>=6.8,<6.9; sys_platform == 'linux'",
+    "qtpy>=2.4,<3; sys_platform == 'linux'",
 ]
 
 [tool.uv]
 environments = [
     "sys_platform == 'win32' and platform_machine == 'AMD64'",
     "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 [tool.uv.sources]
-llama-cpp-python = { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl", marker = "sys_platform == 'win32'" }
+llama-cpp-python = [
+    { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl", marker = "sys_platform == 'win32'" },
+    { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", marker = "sys_platform == 'linux'" },
+]
 # The upstream source includes the engine only. Its PyPI wheel also embeds the ONNX weights.
 rapidocr = { url = "https://github.com/RapidAI/RapidOCR/archive/bd941dae09da793e76c6ba15c7aaf40f8424232a.tar.gz", subdirectory = "python" }
 
@@ -35,4 +41,39 @@ rapidocr = { SETUPTOOLS_SCM_PRETEND_VERSION_FOR_RAPIDOCR = "3.10.0" }
 [dependency-groups]
 build = [
     "pyinstaller>=6,<7",
+]
+
+# Upstream 0.3.36 metadata: resolve all platforms without downloading the macOS sdist.
+[[tool.uv.dependency-metadata]]
+name = "llama-cpp-python"
+version = "0.3.36"
+requires-python = ">=3.8"
+provides-extras = ["server", "test", "dev", "all"]
+requires-dist = [
+    "typing-extensions>=4.5.0",
+    "numpy>=1.20.0",
+    "diskcache>=5.6.1",
+    "jinja2>=2.11.3",
+    "uvicorn>=0.22.0; extra == \"server\"",
+    "fastapi>=0.100.0; extra == \"server\"",
+    "pydantic-settings>=2.0.1; extra == \"server\"",
+    "sse-starlette>=1.6.1; extra == \"server\"",
+    "starlette-context<0.4,>=0.3.6; extra == \"server\"",
+    "PyYAML>=5.1; extra == \"server\"",
+    "pytest>=7.4.0; extra == \"test\"",
+    "httpx>=0.24.1; extra == \"test\"",
+    "scipy>=1.10; extra == \"test\"",
+    "fastapi>=0.100.0; extra == \"test\"",
+    "sse-starlette>=1.6.1; extra == \"test\"",
+    "starlette-context<0.4,>=0.3.6; extra == \"test\"",
+    "pydantic-settings>=2.0.1; extra == \"test\"",
+    "huggingface-hub>=0.23.0; extra == \"test\"",
+    "ruff>=0.15.7; extra == \"dev\"",
+    "twine>=4.0.2; extra == \"dev\"",
+    "mkdocs>=1.4.3; extra == \"dev\"",
+    "mkdocstrings[python]>=0.22.0; extra == \"dev\"",
+    "mkdocs-material>=9.1.18; extra == \"dev\"",
+    "pytest>=7.4.0; extra == \"dev\"",
+    "httpx>=0.24.1; extra == \"dev\"",
+    "llama_cpp_python[dev,server,test]; extra == \"all\"",
 ]

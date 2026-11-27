@@ -20,7 +20,14 @@ from .translation import LANGUAGES, MAX_CHARS, Translator
 class ToolboxAPI(ModelTask):
     def __init__(self, model_dir=None, on_theme_change=None, file_dialog=None):
         if model_dir is None:
-            base = Path.home() / "Library/Application Support" if sys.platform == "darwin" else Path(os.environ["LOCALAPPDATA"])
+            if sys.platform == "darwin":
+                base = Path.home() / "Library/Application Support"
+            elif sys.platform == "win32":
+                base = Path(os.environ["LOCALAPPDATA"])
+            else:
+                base = Path(os.environ.get("XDG_DATA_HOME", ""))
+                if not base.is_absolute():
+                    base = Path.home() / ".local/share"
             model_dir = base / "desktop-toolbox" / "models"
         directory = model_dir
         super().__init__(directory, model.TRANSLATION)

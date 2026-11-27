@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Toolbox
+Name[zh_CN]=桌面工具箱
+Comment=Local AI, media, file transfer and system tools
+Comment[zh_CN]=本地 AI、音视频、文件互传与系统工具
+Exec=DesktopToolbox
+Icon=desktop-toolbox
+Terminal=false
+Categories=Utility;
+StartupNotify=true

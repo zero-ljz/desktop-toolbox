@@ -1,0 +1,34 @@
+name: Linux x64 AppImage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libportaudio2 libegl1 libopengl0 libnss3 \
+            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
+      - name: Build AppImage
+        run: ./build.sh
+      - name: Run tests
+        run: uv run --locked python -m unittest discover -s tests -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DesktopToolbox-linux-x64
+          path: dist/DesktopToolbox-*-linux-x64.AppImage
+          if-no-files-found: error

@@ -12,6 +12,7 @@ import webview
 
 from .file_import import clipboard_files
 from .media_ffmpeg import clip_range, input_args, inspect_media, plan_export
+from .process_env import external_environment
 from .transfer import publish_file
 
 
@@ -135,6 +136,8 @@ class MediaTool:
         if output:
             if sys.platform == "darwin":
                 subprocess.Popen(["open", str(Path(output).parent)])
+            elif sys.platform == "linux":
+                subprocess.Popen(["xdg-open", str(Path(output).parent)], env=external_environment())
             else:
                 os.startfile(Path(output).parent)
 

@@ -7,13 +7,19 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 
 root = Path(SPECPATH).parent
 macos = sys.platform == "darwin"
+linux = sys.platform == "linux"
+qt_metadata = []
+if linux:
+    for package in ("PySide6", "PySide6_Addons", "PySide6_Essentials", "shiboken6", "QtPy"):
+        qt_metadata += copy_metadata(package)
 analysis = Analysis(
     [str(root / "scripts" / "portable.py")],
     pathex=[str(root)],
     binaries=collect_dynamic_libs("llama_cpp"),
     datas=[(str(root / "desktop_toolbox" / "ui"), "desktop_toolbox/ui")]
-          + copy_metadata("pywhispercpp") + collect_data_files("rapidocr"),
-    hiddenimports=["rapidocr.main"],
+          + copy_metadata("pywhispercpp") + collect_data_files("rapidocr") + qt_metadata,
+    hiddenimports=["rapidocr.main"] + (["webview.platforms.qt", "PySide6.QtWebEngineWidgets"] if linux else []),
+    excludes=["PyQt5", "PyQt6", "PySide2", "gi"] if linux else [],
 )
 pyz = PYZ(analysis.pure)
 exe = EXE(

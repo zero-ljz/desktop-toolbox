@@ -13,6 +13,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 import webview
 
 from . import model
+from .process_env import external_environment
 from .synthesis_model import ENGINE, WEIGHTS
 from .task import ModelTask
 
@@ -30,8 +31,32 @@ MAX_CHARS = 2000
 MAX_INSTRUCTION = 300
 
 
+def _runtime_error():
+    if sys.platform == "linux":
+        try:
+            version = tuple(map(int, os.confstr("CS_GNU_LIBC_VERSION").split()[1].split(".")))
+        except (AttributeError, IndexError, OSError, ValueError):
+            version = ()
+        # The pinned upstream Linux executable and libggml-base require GLIBC_2.43.
+        if version < (2, 43):
+            return "当前系统暂不支持语音合成：上游 Linux 引擎需要 glibc 2.43 或更高版本。"
+    return ""
+
+
 def _unpack_cli(archive, directory):
     # Only materialize the executable and its adjacent runtime libraries.
+    if sys.platform == "linux":
+        with tarfile.open(archive, "r:gz") as bundle:
+            members = []
+            for member in bundle:
+                name = member.name.removeprefix("./")
+                if "/" not in name and (name == "audiocpp_cli" or
+                                        (name.startswith("lib") and ".so" in name)):
+                    members.append(member)
+            bundle.extractall(directory, members=members, filter="data")
+        cli = directory / "audiocpp_cli"
+        cli.chmod(0o700)
+        return cli
     if sys.platform == "darwin":
         cli = directory / "audiocpp_cli"
         with tarfile.open(archive, "r:gz") as bundle:
@@ -48,6 +73,7 @@ def _unpack_cli(archive, directory):
 
 class SynthesisTool(ModelTask):
     def __init__(self, directory, file_dialog):
+        self._unavailable = _runtime_error()
         self._dialog = file_dialog
         self._audio = b""
         self._version = 0
@@ -57,9 +83,23 @@ class SynthesisTool(ModelTask):
     def configuration(self):
         return {"size": self._size, "speakers": list(SPEAKERS.items()), "languages": list(LANGUAGES.items()),
                 "backend": "Metal" if sys.platform == "darwin" else "CPU",
+                "supported": not self._unavailable,
                 "maxChars": MAX_CHARS, "maxInstruction": MAX_INSTRUCTION}
 
+    def status(self):
+        state = super().status()
+        if self._unavailable:
+            state.update(ready=False, stage="unavailable", error=self._unavailable)
+        return state
+
+    def download(self):
+        if self._unavailable:
+            raise ValueError(self._unavailable)
+        return super().download()
+
     def synthesize(self, text, speaker, language, instruction):
+        if self._unavailable:
+            raise ValueError(self._unavailable)
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_CHARS or "\0" in text:
             raise ValueError(f"请输入 1 至 {MAX_CHARS} 个有效字符。")
         if not isinstance(instruction, str) or len(instruction) > MAX_INSTRUCTION or "\0" in instruction:
@@ -93,6 +133,7 @@ class SynthesisTool(ModelTask):
                     model.check_cancel(self._cancel)
                     self._process = subprocess.Popen(command, cwd=directory, stdin=subprocess.DEVNULL, stdout=log,
                                                      stderr=subprocess.STDOUT,
+                                                     env=external_environment(directory),
                                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                     self._update(stage="synthesizing")
                 try:

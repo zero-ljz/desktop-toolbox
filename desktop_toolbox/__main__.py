@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from functools import partial
 from pathlib import Path
@@ -7,6 +8,9 @@ from pathlib import Path
 def main(model_dir=None):
     if sys.version_info[:2] != (3, 12):
         raise SystemExit("请使用 Python 3.12 启动桌面工具箱。")
+
+    if sys.platform == "linux":
+        os.environ["QT_API"] = "pyside6"
 
     import webview
     from .api import ToolboxAPI
@@ -38,7 +42,8 @@ def main(model_dir=None):
     window.events.loaded += bind_file_drop
     if caption:
         window.events.shown += lambda: caption(api.get_theme())
-    webview.start(gui="edgechromium" if sys.platform == "win32" else None)
+    gui = "edgechromium" if sys.platform == "win32" else "qt" if sys.platform == "linux" else None
+    webview.start(gui=gui)
 
 
 if __name__ == "__main__":

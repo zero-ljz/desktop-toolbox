@@ -29,6 +29,12 @@ ASSETS = {
         ("ffprobe", 19207077, "d986a8ec7b030899fe66a8a288ed809a3543338705a3ce178cfb85869c5d80be",
          45528808, "bb2db6f5d8cef919da12fbf592119a987202a8c060a886f3cab091f9cab90b64"),
     ],
+    "linux-x64": [
+        ("ffmpeg", 29354986, "bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa",
+         79826272, "e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99"),
+        ("ffprobe", 29276839, "25d9b6ccb05e3d9de9e04e31e2506d8dd7f9f0418981965ac6df12e8d3afd067",
+         79665792, "4f231a1960d83e403d08f7971e271707bec278a9ae18e21b8b5b03186668450d"),
+    ],
 }
 
 
@@ -106,6 +112,7 @@ class _Program(ModelTask):
 class FFmpegRuntime:
     def __init__(self, directory):
         target = f"{sys.platform}-{platform.machine().lower()}".replace("win32-amd64", "win32-x64")
+        target = target.replace("linux-x86_64", "linux-x64")
         cache = directory / RELEASE / target
         self._programs = {asset[0]: _Program(cache, target, *asset) for asset in ASSETS.get(target, [])}
 
