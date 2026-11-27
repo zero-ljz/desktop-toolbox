@@ -71,6 +71,16 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.request("POST", "/app/api/rpc", b'{"jsonrpc":"2.0","method":"get_theme"}')[0], 204)
         self.assertEqual(json.loads(self.request("POST", "/app/api/rpc", b'{')[2])["error"]["code"], -32700)
 
+    def test_paired_browser_can_read_hosts_but_cannot_write(self):
+        path = self.directory / "hosts.fixture"
+        path.write_bytes(b"127.0.0.1 localhost\n")
+        self.pair()
+        with patch.object(self.api.hosts, "_path", path):
+            self.assertEqual(self.rpc("hosts.snapshot")["result"]["path"], str(path))
+            self.assertEqual(self.rpc("hosts.search", "localhost")["result"]["total"], 1)
+            for name in ("preview", "apply", "validate"):
+                self.assertEqual(self.rpc("hosts." + name)["error"]["code"], -32601)
+
     def test_upload_real_image_and_shared_file_lifetimes(self):
         self.pair()
         image = io.BytesIO()

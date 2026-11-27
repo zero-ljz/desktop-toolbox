@@ -8,6 +8,7 @@ from . import appearance, file_owners, model, monitor, ports
 from .awake import AwakeTool
 from .disk_analyzer import DiskAnalyzer
 from .file_import import clipboard_files, single_file
+from .hosts import HostsTool
 from .images import ImageConverter
 from .media import MediaTool
 from .media_runtime import FFmpegRuntime
@@ -37,6 +38,7 @@ class ToolboxAPI(ModelTask):
         super().__init__(directory, model.TRANSLATION)
         engine = FFmpegRuntime(directory.parent / "ffmpeg")
         self.network = NetworkTool()
+        self.hosts = HostsTool(directory.parent / "hosts")
         self.awake = AwakeTool()
         self.speech = SpeechTool(directory, file_dialog, engine, self.awake)
         self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)

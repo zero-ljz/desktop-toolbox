@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="transfer.css">
   <script type="module" src="awake.js"></script>
   <script type="module" src="network.js"></script>
+  <script type="module" src="hosts.js"></script>
   <link rel="stylesheet" href="network.css">
   <script type="module" src="monitor.js"></script>
   <link rel="stylesheet" href="monitor.css">
@@ -484,6 +485,7 @@
             <button type="button" role="tab" id="net-tab-devices" aria-controls="net-devices" aria-selected="true">设备发现</button>
             <button type="button" role="tab" id="net-tab-diagnostics" aria-controls="net-diagnostics" tabindex="-1">网络诊断</button>
             <button type="button" role="tab" id="net-tab-config" aria-controls="net-config" tabindex="-1">网卡与 DNS</button>
+            <button type="button" role="tab" id="net-tab-hosts" aria-controls="net-hosts" tabindex="-1">Hosts 管理</button>
           </div>
           <div id="net-devices" class="net-stack" role="tabpanel" aria-labelledby="net-tab-devices">
             <div class="section-card net-card">
@@ -553,6 +555,39 @@
               </div>
               <p id="net-dns-status" class="net-caption" role="status" hidden></p><div id="net-dns-results" class="net-results"></div>
             </form>
+          </div>
+          <div id="net-hosts" class="net-stack" role="tabpanel" aria-labelledby="net-tab-hosts" hidden>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>Hosts 规则</h2><button id="hosts-refresh" type="button" class="quiet">重新读取</button></div>
+              <p class="net-caption" id="hosts-path"></p>
+              <p class="net-caption" data-browser-only>可查看和验证工具箱主机的映射。修改请在桌面窗口操作。</p>
+              <label class="net-field hosts-search">搜索规则<input class="input-text" type="search" id="hosts-search" placeholder="域名、IP 或备注" spellcheck="false"></label>
+              <div class="net-heading"><h3>工具箱管理</h3><span class="net-muted" id="hosts-draft" role="status"></span></div>
+              <div id="hosts-managed"></div>
+              <form id="hosts-form" data-desktop-only>
+                <fieldset class="net-row" id="hosts-fields" disabled>
+                  <label class="net-field net-grow">域名<input id="hosts-domain" class="input-text" required placeholder="api.test" maxlength="254" spellcheck="false"></label>
+                  <label class="net-field net-grow">IP 地址<input id="hosts-ip" class="input-text" required placeholder="IPv4 或 IPv6" spellcheck="false"></label>
+                  <label class="net-field net-grow">备注<input id="hosts-note" class="input-text" maxlength="300" placeholder="选填"></label>
+                  <button class="btn" id="hosts-add">加入草稿</button><button class="quiet" type="button" id="hosts-cancel-edit" hidden>取消编辑</button>
+                </fieldset>
+              </form>
+              <div class="net-row hosts-toolbar" data-desktop-only>
+                <button class="btn btn-primary" type="button" id="hosts-preview" disabled>预览更改</button>
+                <button class="quiet" type="button" id="hosts-undo" disabled>撤销上次应用</button>
+                <button class="quiet" type="button" id="hosts-discard" hidden>放弃草稿</button>
+              </div>
+              <section id="hosts-review" aria-labelledby="hosts-review-title" hidden>
+                <h3 id="hosts-review-title">变更预览</h3><pre id="hosts-diff"></pre>
+                <div class="net-row"><button class="btn btn-primary" type="button" id="hosts-apply">应用更改</button><button class="quiet" type="button" id="hosts-cancel-review">取消</button></div>
+              </section>
+              <p class="net-caption" id="hosts-status" role="status"></p>
+            </section>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>原文件中的映射</h2><span class="net-muted" id="hosts-count"></span></div>
+              <div id="hosts-external"></div>
+              <div class="net-actions"><button class="quiet" type="button" id="hosts-prev" hidden>上一页</button><button class="quiet" type="button" id="hosts-next" hidden>下一页</button></div>
+            </section>
           </div>
         </div>
       </section>

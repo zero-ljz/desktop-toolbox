@@ -59,3 +59,13 @@
 .net-dns-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; grid-column: 1 / -1; }
 .net-dns-comparison h3 { margin: 0; }
 .net-adapter .net-edit { margin: 8px 0 0 16px; }
+#net-hosts h3 { margin: 0; font-size: 14px; }
+.hosts-search { margin: 12px 0 18px; }
+#hosts-fields { margin: 16px 0 0; border: 0; padding: 0; }
+.hosts-toolbar, #hosts-review { margin-top: 16px; }
+.hosts-rule { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px;
+  padding: 8px 0; border-top: 1px solid var(--ds-border); font-size: 13px; }
+.hosts-rule > div:first-child { flex: 1 1 190px; min-width: 0; overflow-wrap: anywhere; }
+.hosts-rule small { display: block; color: var(--ds-text-secondary); line-height: 1.6; }
+.hosts-rule label { display: inline-flex; align-items: center; gap: 4px; }
+#hosts-diff { padding: 12px; background: var(--ds-control-alt-fill); font: 12px/1.6 var(--ds-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }

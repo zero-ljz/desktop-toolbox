@@ -43,6 +43,10 @@ def _lookup(name, kind, server, system):
             "ms": round((time.monotonic() - start) * 1000, 1)}
 
 
+def system_lookup(domain, kind):
+    return _lookup(domain, kind, None, True)
+
+
 def lookup(domain, kind="A", server=""):
     name = domain_input(domain)
     if kind not in ("A", "AAAA", "CNAME"):
