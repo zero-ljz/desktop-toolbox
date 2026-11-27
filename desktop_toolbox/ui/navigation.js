@@ -39,5 +39,8 @@
   });
 
   selectPage(pages[0]);
-  DesktopUIKit.bindSidebar(sidebar, { tooltips: DesktopUIKit });
+  DesktopUIKit.bindSidebar(sidebar, {
+    narrowQuery: "(max-width: 620px)",
+    tooltips: DesktopUIKit
+  });
 })();

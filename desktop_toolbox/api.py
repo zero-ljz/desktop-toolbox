@@ -1,16 +1,19 @@
+import logging
 import os
 import threading
 import time
 from pathlib import Path
 
-from . import model
+from . import appearance, model
 from .translation import LANGUAGES, MAX_CHARS, Translator
 
 
 class ToolboxAPI:
-    def __init__(self, model_dir=None):
+    def __init__(self, model_dir=None, on_theme_change=None):
         directory = model_dir or Path(os.environ["LOCALAPPDATA"]) / "desktop-toolbox" / "models"
         self._path = directory / model.FILENAME
+        self._theme_file = directory.parent / "theme.txt"
+        self._on_theme_change = on_theme_change
         self._translator = Translator()
         self._lock = threading.RLock()
         self._cancel = threading.Event()
@@ -25,6 +28,17 @@ class ToolboxAPI:
 
     def configuration(self):
         return {"languages": list(LANGUAGES.items()), "size": model.SIZE, "maxChars": MAX_CHARS}
+
+    def get_theme(self):
+        return appearance.read_theme(self._theme_file)
+
+    def set_theme(self, theme):
+        appearance.save_theme(self._theme_file, theme)
+        if self._on_theme_change:
+            try:
+                self._on_theme_change(theme)
+            except Exception:
+                logging.getLogger(__name__).exception("更新窗口标题栏主题失败")
 
     def status(self):
         with self._lock:

@@ -11,6 +11,7 @@
   <script defer src="vendor/tooltip.browser.js"></script>
   <script defer src="vendor/sidebar.browser.js"></script>
   <script defer src="navigation.js"></script>
+  <script type="module" src="settings.js"></script>
   <script type="module" src="translation.js"></script>
 </head>
 <body class="ds-settings">
@@ -26,6 +27,10 @@
         <div class="sidebar-group-label">工具</div>
       </div>
       <div class="sidebar-secondary">
+        <button class="sidebar-item" type="button" aria-controls="settings">
+          <span class="sidebar-icon icon" aria-hidden="true">&#xE713;</span>
+          <span class="sidebar-label">设置</span>
+        </button>
         <button class="sidebar-item" type="button" aria-controls="about">
           <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg></span>
           <span class="sidebar-label">关于</span>
@@ -67,6 +72,20 @@
             <progress id="progress" class="progress-bar" aria-label="模型下载进度" hidden></progress>
           </div>
         </section>
+      </section>
+      <section class="ds-page" id="settings" aria-labelledby="settings-title" hidden>
+        <h1 id="settings-title" tabindex="-1">设置</h1>
+        <div class="section-card">
+          <div class="setting-row">
+            <span class="setting-info setting-label" id="theme-label">应用主题</span>
+            <div class="segmented-control" role="radiogroup" aria-labelledby="theme-label" id="theme-options">
+              <label><input type="radio" name="theme" value="system" checked disabled><span>跟随系统</span></label>
+              <label><input type="radio" name="theme" value="light" disabled><span>浅色</span></label>
+              <label><input type="radio" name="theme" value="dark" disabled><span>深色</span></label>
+            </div>
+          </div>
+        </div>
+        <p class="message" role="alert" id="theme-error" hidden></p>
       </section>
       <section class="ds-page" id="about" aria-labelledby="about-title" hidden>
         <h1 id="about-title" tabindex="-1">关于</h1>

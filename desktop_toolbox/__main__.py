@@ -8,14 +8,16 @@ def main():
 
     import webview
     from .api import ToolboxAPI
+    from .appearance import set_caption_theme
 
-    api = ToolboxAPI()
+    api = ToolboxAPI(on_theme_change=lambda theme: set_caption_theme(window, theme))
     page = Path(__file__).with_name("ui") / "index.html"
     window = webview.create_window(
         "桌面工具箱", str(page), js_api=api,
-        width=1080, height=750, min_size=(650, 560),
+        width=1080, height=750, min_size=(520, 560),
     )
     window.events.closing += api._close
+    window.events.shown += lambda: set_caption_theme(window, api.get_theme())
     webview.start(gui="edgechromium")
 
 

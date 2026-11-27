@@ -10,6 +10,8 @@
 uv run --locked python -m desktop_toolbox
 ```
 
+在侧栏底部打开「设置」可选择跟随系统、浅色或深色主题。默认跟随 Windows，手动选择会在下次启动时恢复。
+
 ## 翻译
 
 1. 首次使用时，在「本地模型」一栏点击「下载模型」。应用从腾讯的官方 Hugging Face 仓库下载约 1.47 GB 的 GGUF 文件，显示进度并校验 SHA-256。中断或暂停后可继续下载。
@@ -28,7 +30,7 @@ uv run --locked python -m desktop_toolbox
 
 侧栏从 `desktop_toolbox/ui/index.html` 的 `main.content` 读取工具列表。添加工具时，参照翻译页新增一个带唯一 ID 的 `section.ds-page`，用 `h1` 指定导航名称，用 `data-tool-icon` 指定图标。为标题设置 `tabindex="-1"`，切换工具时键盘焦点会移到标题。各工具可独立加载自己的交互脚本。
 
-项目随附相邻 `desktop-ui-kit` 仓库生成的样式、下拉框、侧栏和工具提示组件，来源版本为 `b7e5e756ed33c6dfb5d9003b9c4647211afcfe48`。更新组件库后，在本项目根目录执行以下命令即可同步。
+项目随附相邻 `desktop-ui-kit` 仓库生成的样式、下拉框、侧栏和工具提示组件，来源版本为 `ec4ecfdaeb3a8721dd69c524ac1a31107fbeb38d`。更新组件库后，在本项目根目录执行以下命令即可同步。
 
 ```powershell
 npm --prefix ..\desktop-ui-kit run build
