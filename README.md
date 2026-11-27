@@ -20,6 +20,12 @@ uv run --locked python -m desktop_toolbox
 
 在 Windows x64 构建机上安装 uv 和 7-Zip，在仓库根目录运行 `.\build.cmd`。脚本通过 PyInstaller 生成程序目录，再使用 7-Zip 的 LZMA2、Ultra 压缩级别和 64 MB 字典压缩。产物为 `dist\DesktopToolbox-<版本号>-windows-x64-portable.7z`，版本号取自 `pyproject.toml`。发布包仅包含程序及其运行依赖。
 
+## macOS arm64 应用
+
+适用于运行 macOS 15 或更高版本的 Apple Silicon Mac。打开 `.dmg`，将 `DesktopToolbox.app` 拖到镜像里的「Applications」快捷方式，即可从「应用程序」启动。应用内含 Python 和推理运行库。模型、FFmpeg 组件和设置保存在 `~/Library/Application Support/desktop-toolbox/`，与源码版共用。
+
+在 Apple Silicon Mac 上安装 uv 和 Xcode 命令行工具，在仓库根目录运行 `./build.sh`。产物为 `dist/DesktopToolbox-<版本号>-macos-arm64.dmg`。脚本使用本地临时签名（ad hoc），并在打包时校验应用签名和镜像完整性。
+
 ## 翻译
 
 1. 首次使用时，在「本地模型」一栏点击「下载模型」。应用从腾讯的官方 Hugging Face 仓库下载约 1.47 GB 的 GGUF 文件，显示进度并校验 SHA-256。中断或暂停后可继续下载。

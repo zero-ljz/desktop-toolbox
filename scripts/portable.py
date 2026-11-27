@@ -1,4 +1,4 @@
-"""Windowed entry point for the Windows portable build."""
+"""Windowed entry point for packaged builds."""
 
 import multiprocessing
 import os
@@ -19,4 +19,7 @@ if __name__ == "__main__":
 
     from desktop_toolbox.__main__ import main
 
-    main(model_dir=Path(sys.executable).parent / "data" / "models")
+    if sys.platform == "win32":
+        main(model_dir=Path(sys.executable).parent / "data" / "models")
+    else:
+        main()

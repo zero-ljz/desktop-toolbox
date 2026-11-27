@@ -1,6 +1,7 @@
-"""Build the Windows x64 portable .7z archive."""
+"""Build the Windows x64 portable archive or the macOS arm64 disk image."""
 
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -14,32 +15,43 @@ NAME = "DesktopToolbox"
 
 
 def main():
-    seven_zip = shutil.which("7z") or Path(os.environ["ProgramFiles"]) / "7-Zip" / "7z.exe"
-    if not Path(seven_zip).is_file():
-        raise SystemExit("请安装 7-Zip，或将 7z.exe 所在目录加入 PATH。")
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        suffix = "macos-arm64.dmg"
+    elif sys.platform == "win32":
+        suffix = "windows-x64-portable.7z"
+        seven_zip = shutil.which("7z") or Path(os.environ["ProgramFiles"]) / "7-Zip" / "7z.exe"
+        if not Path(seven_zip).is_file():
+            raise SystemExit("请安装 7-Zip，或将 7z.exe 所在目录加入 PATH。")
+    else:
+        raise SystemExit("请在原生 Apple Silicon macOS 或 Windows x64 环境中构建。")
 
     with (ROOT / "pyproject.toml").open("rb") as config:
         version = tomllib.load(config)["project"]["version"]
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
-    archive = dist / f"{NAME}-{version}-windows-x64-portable.7z"
+    archive = dist / f"{NAME}-{version}-{suffix}"
 
     # Only archive a fresh bundle. An extracted copy may already hold user models.
     with TemporaryDirectory(dir=dist) as temp:
         stage = Path(temp)
         subprocess.run([
-            sys.executable, "-m", "PyInstaller", "--onedir", "--windowed", "--noupx",
-            "--name", NAME, "--distpath", stage, "--workpath", stage / "build",
-            "--specpath", stage, "--paths", ROOT,
-            "--add-data", f"{ROOT / 'desktop_toolbox' / 'ui'}:desktop_toolbox/ui",
-            "--collect-binaries", "llama_cpp", "--copy-metadata", "pywhispercpp",
-            "--collect-data", "rapidocr", "--hidden-import", "rapidocr.main",
-            ROOT / "scripts" / "portable.py",
+            sys.executable, "-m", "PyInstaller", "--distpath", stage, "--workpath", stage / "build",
+            ROOT / "scripts" / f"{NAME}.spec",
         ], check=True, cwd=ROOT)
         staged_archive = stage / archive.name
-        subprocess.run([seven_zip, "a", "-t7z", "-mx=9", "-m0=LZMA2:d=64m", "-mf=off",
-                        staged_archive, NAME], check=True, cwd=stage)
-        subprocess.run([seven_zip, "t", staged_archive], check=True)
+        if sys.platform == "darwin":
+            image_root = stage / "image"
+            image_root.mkdir()
+            app = (stage / f"{NAME}.app").rename(image_root / f"{NAME}.app")
+            (image_root / "Applications").symlink_to("/Applications", target_is_directory=True)
+            subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+            subprocess.run(["hdiutil", "create", "-srcfolder", image_root, "-volname", NAME,
+                            "-fs", "HFS+", "-format", "UDZO", staged_archive], check=True)
+            subprocess.run(["hdiutil", "verify", staged_archive], check=True)
+        else:
+            subprocess.run([seven_zip, "a", "-t7z", "-mx=9", "-m0=LZMA2:d=64m", "-mf=off",
+                            staged_archive, NAME], check=True, cwd=stage)
+            subprocess.run([seven_zip, "t", staged_archive], check=True)
         staged_archive.replace(archive)
     print(archive)
 
