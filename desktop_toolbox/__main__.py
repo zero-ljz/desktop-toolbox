@@ -23,6 +23,7 @@ def main(model_dir=None):
         from webview.dom import DOMEventHandler
 
         window.dom.get_element("#transfer-drop").on("drop", DOMEventHandler(api.transfer._drop, prevent_default=True))
+        window.dom.get_element("#media-drop").on("drop", DOMEventHandler(api.media._drop, prevent_default=True))
 
     window.events.closing += api._close
     window.events.loaded += bind_file_drop

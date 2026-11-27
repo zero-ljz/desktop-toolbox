@@ -1,9 +1,11 @@
 """Audio capture, decoding and Whisper inference in a short-lived worker process."""
 
 import os
+import subprocess
+import threading
 import time
 import wave
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from tempfile import TemporaryFile
 
 RATE = 16_000
@@ -35,30 +37,50 @@ def record_audio(target, finish, report):
     target.seek(0)
 
 
-def audio_blocks(source):
-    import av
+def audio_blocks(source, executable, abort=None):
+    import numpy as np
 
-    # Keep timestamps relative to the media timeline (including delayed video audio).
-    with av.open(source, options={"protocol_whitelist": ""}) as container:
-        stream = container.streams.best("audio")
-        if stream is None:
-            raise ValueError("文件中没有音轨，请选择包含声音的文件。")
-        origin = (container.start_time or 0) / av.time_base
-        resampler = av.AudioResampler(format="flt", layout="mono", rate=RATE)
+    # fd: keeps the input seekable, including MP4s with their index at the end.
+    # FFmpeg writes each packet's sample offset and size before flushing its PCM.
+    args = [executable, "-nostdin", "-v", "error", "-copyts", "-start_at_zero",
+            "-protocol_whitelist", "fd", "-i", "fd:", "-vn", "-sn", "-dn",
+            "-ac", "1", "-ar", str(RATE), "-c:a", "pcm_f32le", "-enc_time_base", f"1:{RATE}",
+            "-stats_mux_pre", "pipe:2", "-stats_mux_pre_fmt", "PCM {pts} {size}",
+            "-flush_packets", "1", "-f", "f32le", "pipe:1"]
+    with subprocess.Popen(args, stdin=source, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as decoder:
+        if abort is not None:
+            def cancel_decoder():
+                abort.wait()
+                if decoder.poll() is None:
+                    decoder.kill()
+
+            threading.Thread(target=cancel_decoder, daemon=True).start()
         position = 0
-
-        def frames():
-            for decoded in container.decode(stream):
-                yield from resampler.resample(decoded)
-            yield from resampler.resample(None)
-
-        for frame in frames():
-            if frame.pts is not None:
-                position = round((float(frame.pts * frame.time_base) - origin) * RATE)
-            samples = frame.to_ndarray().reshape(-1)
-            if position + len(samples) > 0:
-                yield max(0, position), samples[max(0, -position):]
-            position += len(samples)
+        error = ""
+        try:
+            for line in decoder.stderr:
+                fields = line.split()
+                if len(fields) != 3 or fields[0] != b"PCM":
+                    error = (error + line.decode("utf-8", "replace"))[-2000:]
+                    continue
+                size = int(fields[2])
+                data = decoder.stdout.read(size)
+                if len(data) != size or size % 4:
+                    raise ValueError("音频解码中断。")
+                if fields[1].lstrip(b"-").isdigit():
+                    position = int(fields[1])
+                samples = np.frombuffer(data, dtype="<f4")
+                if position + len(samples) > 0:
+                    yield max(0, position), samples[max(0, -position):]
+                position += len(samples)
+            if decoder.wait():
+                if "does not contain any stream" in error:
+                    raise ValueError("文件中没有音轨，请选择包含声音的文件。")
+                raise ValueError("无法解码音频，请检查文件是否完整或换一种格式。")
+        finally:
+            if decoder.poll() is None:
+                decoder.kill()
 
 
 def audio_chunks(blocks, seconds=300):
@@ -89,8 +111,7 @@ def audio_chunks(blocks, seconds=300):
         yield start, np.frombuffer(buffer, dtype=np.float32)
 
 
-def transcribe(source, path, language, report):
-    import av
+def transcribe(source, path, language, report, executable, abort):
     import numpy as np
     from pywhispercpp.model import Model
 
@@ -98,9 +119,9 @@ def transcribe(source, path, language, report):
         raise ValueError("语音模型文件已被移除，请重新打开工具箱并下载模型。")
     report(stage="decoding")
     recognizer = None
-    try:
+    with closing(audio_blocks(source, executable, abort)) as blocks:
         has_audio = False
-        for offset, samples in audio_chunks(audio_blocks(source)):
+        for offset, samples in audio_chunks(blocks):
             has_audio = True
             if not np.any(samples):
                 continue
@@ -128,11 +149,9 @@ def transcribe(source, path, language, report):
             recognizer.transcribe(samples, new_segment_callback=on_segment)
         if not has_audio:
             raise ValueError("音轨为空，请选择其他文件。")
-    except av.FFmpegError as exc:
-        raise ValueError("无法解码音频，请检查文件是否完整或换一种格式。") from exc
 
 
-def speech_worker(sender, finish, model_path, media_path, language):
+def speech_worker(sender, finish, model_path, media_path, language, executable, abort):
     def report(**event):
         sender.send(event)
 
@@ -144,7 +163,7 @@ def speech_worker(sender, finish, model_path, media_path, language):
             else:
                 source = stack.enter_context(media_path.open("rb"))
             begin = time.monotonic()
-            transcribe(source, model_path, language, report)
+            transcribe(source, model_path, language, report, executable, abort)
             report(stage="done", elapsed=round(time.monotonic() - begin, 1))
     except Exception as exc:
         report(stage="error", error=str(exc))

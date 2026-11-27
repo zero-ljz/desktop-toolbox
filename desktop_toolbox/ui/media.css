@@ -1,0 +1,25 @@
+#media-modes { width: fit-content; max-width: 100%; margin: 0; padding: 0; border: 0; }
+#media-engine { margin-bottom: 14px; }
+.media-card { margin: 14px 0 0; padding: 16px 20px; min-width: 0; }
+.media-line, .media-folder, .media-fields, #media-drop, #media-list li { display: flex; align-items: center; gap: 10px; }
+.media-line { justify-content: space-between; }
+.media-line h2 { margin: 0; }
+.media-muted, #media-list small { color: var(--ds-text-secondary); font-size: 12px; }
+#media-drop { justify-content: center; flex-wrap: wrap; margin-top: 12px; padding: 15px; border: 1px dashed var(--ds-border-hover); border-radius: 7px; color: var(--ds-text-secondary); font-size: 14px; }
+#media-drop.dragging { border-color: var(--ds-accent); background: var(--ds-accent-surface); }
+#media-list { margin: 0; padding: 0; list-style: none; max-height: 280px; overflow-y: auto; }
+#media-list li { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ds-border); }
+#media-list li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#media-list strong, .media-folder strong { font-weight: 600; font-size: 13px; }
+#media-list small, #media-list progress { display: block; margin: 3px 0; }
+#media-list progress { width: 100%; height: 5px; accent-color: var(--ds-accent); }
+#media-list li[data-state="failed"] small:last-of-type { color: var(--ds-danger); }
+.media-fields { align-items: end; flex-wrap: wrap; }
+.media-fields + .media-fields { margin-top: 12px; }
+.media-fields label { display: grid; gap: 5px; min-width: 0; max-width: 100%; font-size: 13px; }
+.media-fields select, .media-fields input { box-sizing: border-box; max-width: 100%; min-height: 32px; padding: 4px 8px; font: inherit; color: var(--ds-text-primary); background: var(--ds-bg-elevated); border: 1px solid var(--ds-border-hover); border-radius: 5px; }
+#media-start, #media-end { width: 92px; }
+#media-source { max-width: min(220px, 100%); }
+#media-player { display: block; width: 100%; max-height: 230px; margin-top: 10px; background: black; border-radius: 5px; }
+.media-folder { border-top: 1px solid var(--ds-border); padding-top: 9px; flex-wrap: wrap; overflow-wrap: anywhere; }
+#media-notice { white-space: pre-line; }

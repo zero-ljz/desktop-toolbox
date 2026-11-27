@@ -15,6 +15,8 @@
   <script type="module" src="translation.js"></script>
   <script type="module" src="speech.js"></script>
   <script type="module" src="synthesis.js"></script>
+  <script type="module" src="media.js"></script>
+  <link rel="stylesheet" href="media.css">
   <script type="module" src="ocr.js"></script>
   <script type="module" src="removal.js"></script>
   <script type="module" src="transfer.js"></script>
@@ -112,7 +114,7 @@
           </div>
         </section>
         <section class="model-area" aria-labelledby="speech-model-heading">
-          <h2 id="speech-model-heading">本地模型</h2>
+          <h2 id="speech-model-heading">本地模型与组件</h2>
           <div class="section-card model-card">
             <div class="model-row">
               <span class="model-icon icon" aria-hidden="true">&#xE950;</span>
@@ -123,6 +125,16 @@
               <button id="speech-download" class="btn" type="button" disabled>下载模型</button>
             </div>
             <progress class="progress-bar" aria-label="语音模型下载进度" hidden></progress>
+          </div>
+          <div id="speech-engine" class="section-card model-card" hidden>
+            <div class="model-row">
+              <span class="model-icon icon" aria-hidden="true">&#xE8B2;</span>
+              <div class="model-info"><strong>FFmpeg 音频解码</strong>
+                <div class="model-caption"><span></span><span role="status"></span></div>
+              </div>
+              <button type="button" id="speech-engine-download" class="btn" disabled>下载 FFmpeg</button>
+            </div>
+            <progress class="progress-bar" aria-label="FFmpeg 下载进度" hidden></progress>
           </div>
         </section>
       </section>
@@ -161,6 +173,61 @@
             <progress class="progress-bar" aria-label="语音合成模型下载进度" hidden></progress>
           </div>
         </section>
+      </section>
+      <section class="ds-page" id="media" data-tool-icon="&#xE8B2;" aria-labelledby="media-title" hidden>
+        <h1 id="media-title" tabindex="-1">音视频转换器</h1>
+        <div id="media-engine" class="section-card model-card">
+          <div class="model-row">
+            <span class="model-icon icon" aria-hidden="true">&#xE8B2;</span>
+            <div class="model-info"><strong>FFmpeg</strong>
+              <div class="model-caption"><span></span><span id="media-engine-status" role="status">正在读取组件状态…</span></div>
+            </div>
+            <button type="button" id="media-download" class="btn" disabled>下载 FFmpeg</button>
+          </div>
+          <progress id="media-download-progress" class="progress-bar" aria-label="FFmpeg 下载进度" hidden></progress>
+        </div>
+        <fieldset class="segmented-control" id="media-modes" aria-label="处理方式">
+          <label><input type="radio" name="media-mode" value="convert" checked><span>转换格式</span></label>
+          <label><input type="radio" name="media-mode" value="compress"><span>压缩视频</span></label>
+          <label><input type="radio" name="media-mode" value="extract"><span>提取音轨</span></label>
+          <label><input type="radio" name="media-mode" value="clip"><span>截取片段</span></label>
+        </fieldset>
+        <section class="section-card media-card" aria-labelledby="media-files-title">
+          <div class="media-line"><h2 id="media-files-title">文件队列</h2><span class="media-muted" id="media-count"></span></div>
+          <div id="media-drop"><span class="icon" aria-hidden="true">&#xE8E5;</span><span>拖入音频或视频</span>
+            <button class="btn" id="media-files" type="button" disabled>选择文件</button>
+          </div>
+          <ul id="media-list"></ul>
+          <p class="message" id="media-notice" role="status" hidden></p>
+        </section>
+        <fieldset class="section-card media-card" id="media-settings" aria-label="导出设置">
+          <div class="media-fields">
+            <label id="media-format-label">输出格式<select id="media-format"></select></label>
+            <label id="media-height-label" hidden>输出高度<select id="media-height">
+              <option value="0">保持原高度</option><option value="2160">最高 2160p</option><option value="1080" selected>最高 1080p</option>
+              <option value="720">最高 720p</option><option value="480">最高 480p</option></select></label>
+            <label id="media-size-label" hidden>每个文件的目标大小（MB）<input type="number" id="media-size" min="0.01" step="any" placeholder="留空按画质压缩"></label>
+            <label id="media-cut-label" hidden>截取方式<select id="media-cut">
+              <option value="exact">精确截取 · 转码</option><option value="fast">关键帧截取 · 直接复制</option></select></label>
+          </div>
+          <div class="media-fields" id="media-editor" hidden>
+            <label>当前设置的文件<select id="media-source"></select></label>
+            <label id="media-track-label" hidden>音轨<select id="media-track"></select></label>
+            <label id="media-start-label" hidden>开始（秒）<input id="media-start" type="number" min="0" step="any"></label>
+            <label id="media-end-label" hidden>结束（秒）<input id="media-end" type="number" min="0" step="any"></label>
+            <button type="button" class="btn" id="media-preview" hidden>预览片段开头</button>
+          </div>
+          <video id="media-player" controls playsinline hidden aria-label="片段预览"></video>
+          <p id="media-hint" class="media-muted"></p>
+          <div class="media-folder"><span class="media-muted">保存到</span><strong id="media-folder">各源文件所在目录</strong>
+            <button type="button" id="media-choose" class="quiet">更改目录</button>
+          </div>
+        </fieldset>
+        <div class="actions"><button type="button" class="btn btn-primary" id="media-run" disabled>开始转换</button>
+          <button type="button" class="btn" id="media-stop" hidden>取消处理</button>
+          <span class="media-muted" role="status" id="media-status"></span>
+        </div>
+        <p class="message" role="alert" id="media-error" hidden></p>
       </section>
       <section class="ds-page" id="ocr" data-tool-icon="&#xE91B;" aria-labelledby="ocr-title" hidden>
         <h1 id="ocr-title" tabindex="-1">图片文字识别</h1>
@@ -334,7 +401,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">桌面工具箱</span>
-              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具和局域网文件互传。</div>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具、音视频转换和局域网文件互传。</div>
             </div>
             <span class="setting-desc">版本 0.1.0</span>
           </div>

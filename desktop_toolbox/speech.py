@@ -24,8 +24,9 @@ def srt_time(milliseconds):
 
 
 class SpeechTool(ModelTask):
-    def __init__(self, directory, file_dialog):
+    def __init__(self, directory, file_dialog, engine):
         self._dialog = file_dialog
+        self._engine = engine
         self._segments = []
         self._session = 0
         self._context = multiprocessing.get_context("spawn")
@@ -35,12 +36,18 @@ class SpeechTool(ModelTask):
     def configuration(self):
         return {"languages": list(LANGUAGES.items()), "size": self._size}
 
+    def download_engine(self):
+        self._engine.download("ffmpeg")
+
+    def pause_download(self):
+        self._engine.cancel("ffmpeg")
+
     def status(self, session=None, offset=0):
         with self._lock:
             if session != self._session or not isinstance(offset, int) or not 0 <= offset <= len(self._segments):
                 offset = 0
             return {**self._state, "session": self._session, "offset": offset,
-                    "segments": self._segments[offset:]}
+                    "segments": self._segments[offset:], "engine": self._engine.status("ffmpeg")}
 
     def open_file(self, language):
         files = self._dialog(webview.FileDialog.OPEN, file_types=(MEDIA_FILTER, "所有文件 (*.*)"))
@@ -56,6 +63,7 @@ class SpeechTool(ModelTask):
                 raise ValueError("请选择支持的语音语言。")
             if not self._state["ready"]:
                 raise ValueError("请先下载并校验语音模型。")
+            executable = self._engine.executable("ffmpeg")
             if path is not None and not path.is_file():
                 raise ValueError("找不到所选文件，请重新选择。")
             if self._worker is not None:
@@ -63,7 +71,7 @@ class SpeechTool(ModelTask):
             self._finish = self._context.Event()
             self._session += 1
             self._segments.clear()
-            self._start("opening", lambda: self._listen(path, language),
+            self._start("opening", lambda: self._listen(path, language, executable),
                         name=path.name if path else "麦克风录音", seconds=0, elapsed=0)
 
     def finish_recording(self):
@@ -72,10 +80,12 @@ class SpeechTool(ModelTask):
                 self._finish.set()
                 self._update(stage="finishing")
 
-    def _listen(self, path, language):
+    def _listen(self, path, language, executable):
         receiver, sender = self._context.Pipe(duplex=False)
+        abort = self._context.Event()
         process = self._context.Process(target=speech_worker, daemon=True,
-                                        args=(sender, self._finish, self._directory / model.WHISPER.filename, path, language))
+                                        args=(sender, self._finish, self._directory / model.WHISPER.filename,
+                                              path, language, executable, abort))
         terminal = None
         try:
             process.start()
@@ -102,6 +112,9 @@ class SpeechTool(ModelTask):
         finally:
             sender.close()
             receiver.close()
+            abort.set()
+            if process.is_alive():
+                process.join(timeout=1)
             if process.is_alive():
                 process.terminate()
                 process.join()

@@ -5,6 +5,8 @@ import time
 from pathlib import Path
 
 from . import appearance, model
+from .media import MediaTool
+from .media_runtime import FFmpegRuntime
 from .ocr import ImageTextTool
 from .removal import RemovalTool
 from .speech import SpeechTool
@@ -21,8 +23,10 @@ class ToolboxAPI(ModelTask):
             model_dir = base / "desktop-toolbox" / "models"
         directory = model_dir
         super().__init__(directory, model.TRANSLATION)
-        self.speech = SpeechTool(directory, file_dialog)
+        engine = FFmpegRuntime(directory.parent / "ffmpeg")
+        self.speech = SpeechTool(directory, file_dialog, engine)
         self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)
+        self.media = MediaTool(engine, file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self.removal = RemovalTool(directory, file_dialog)
         self.transfer = TransferTool(directory.parent, file_dialog)
@@ -64,6 +68,7 @@ class ToolboxAPI(ModelTask):
         return self._start("loading", run, output="", elapsed=0)
 
     def _close(self):
+        self.media._close()
         self.transfer.stop()
         self.cancel()
         self.speech.cancel()

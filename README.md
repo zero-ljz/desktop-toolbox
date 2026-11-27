@@ -1,6 +1,6 @@
 # Desktop Toolbox
 
-Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、语音合成、图片文字识别、图片物体消除和局域网文件互传。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，语音合成使用 Qwen3-TTS 1.7B CustomVoice，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa。
+Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、语音合成、音视频转换、图片文字识别、图片物体消除和局域网文件互传。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，语音合成使用 Qwen3-TTS 1.7B CustomVoice，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa。
 
 ## 启动
 
@@ -29,7 +29,7 @@ uv run --locked python -m desktop_toolbox
 ## 语音转文字
 
 1. 打开侧栏的「语音转文字」，首次使用时点击「下载模型」。多语言 Whisper small Q5_1 约 190 MB，支持暂停、续传和 SHA-256 校验。
-2. 语音语言默认自动识别，也可手动指定。点击「选择文件转写」导入 WAV、MP3、M4A、FLAC 等音频，或带音轨的 MP4、MKV 等视频。PyAV 随依赖安装，会解码并转换成 16 kHz 单声道音频。
+2. 首次使用时，在同一页点击「下载 FFmpeg」安装音频解码组件（Windows x64 约 29.6 MB，Apple Silicon 约 19.2 MB）。如果已在音视频转换器安装，会自动复用。组件和 Whisper 模型就绪后，点击「选择文件转写」可导入 WAV、MP3、M4A、FLAC 等音频，或带音轨的 MP4、MKV 等视频。语音语言默认自动识别，也可手动指定。
 3. 点击「开始录音」使用 Windows 默认输入设备，点击「结束录音并转写」提交本次录音。录音期间可取消。若打开设备失败，请检查 Windows 的输入设备和桌面应用麦克风权限。
 4. 结果按时间戳分段显示。完成或停止后，可复制全文、导出 UTF-8 文本或 SRT 字幕。停止转写会保留已经显示的段落。长音频在本地分块处理。
 
@@ -42,6 +42,21 @@ uv run --locked python -m desktop_toolbox
 3. 点击「合成语音」，完成后可试听或导出 24 kHz WAV。停止重新合成时仍可试听、导出上一次完成的结果。模型就绪后可断网使用，Windows x64 使用 CPU，Apple Silicon 使用 Metal。
 
 模型存放在模型目录的 `qwen3-tts-1.7b-customvoice` 子目录。macOS 源码版的模型目录为 `~/Library/Application Support/desktop-toolbox/models/`。[Qwen 官方模型](https://modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) · [audio.cpp 推理引擎 v0.9.6](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.6)
+
+## 音视频转换器
+
+首次使用时，打开「音视频转换器」并下载缺少的组件。从零安装 ffmpeg 和 ffprobe 时，Windows x64 共约 59.1 MB，Apple Silicon 共约 38.5 MB。已经用过语音转文字的用户只需补下 ffprobe。两个工具共享同一份缓存，支持暂停、断点续传和 SHA-256 校验，安装后可离线使用。便携版将组件保存在 EXE 旁的 `data\ffmpeg\`，迁移时可随目录一起复制。[下载来源](https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.1.1)
+
+拖入一个或多个本地文件，或点击「选择文件」，再选择处理方式。
+
+| 处理方式 | 导出设置 |
+| --- | --- |
+| 转换格式 | 视频输出支持 MP4 和 MKV，导出主视频和全部音轨，按轨道复制兼容编码。音频输出支持 MP3、WAV、M4A 和 FLAC，使用默认音轨。 |
+| 压缩视频 | 按最高画面高度导出 H.264 / AAC 的 MP4。目标大小留空时按画质编码，填写 MB 时按每个文件的时长分配码率并进行两遍编码。目标大小为估算值。 |
+| 提取音轨 | 为每个文件选择音轨。「保留原编码」直接复制音频，也可选择 MP3、WAV、M4A 或 FLAC。 |
+| 截取片段 | 为每个文件填写起止秒数，可预览选区的前 8 秒。精确模式转码为 MP4（纯音频为 M4A）。快速模式按关键帧复制为 MKV（纯音频为 MKA），视频起点可能提前。 |
+
+队列依次处理文件。默认保存在各源文件旁边，可更改为统一的输出目录。同名文件自动追加序号。取消会清理未完成的输出，已经导出的文件仍可从队列打开所在目录。
 
 ## 图片文字识别
 

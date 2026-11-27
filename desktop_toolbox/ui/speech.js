@@ -1,7 +1,9 @@
 import { downloadStages, renderModelCard } from "./model-card.js";
+import { downloadingFFmpeg, renderFFmpegCard } from "./ffmpeg-card.js";
 
 const el = id => document.getElementById("speech-" + id);
 const card = document.querySelector("#speech .model-card");
+const page = document.getElementById("speech");
 const jobStages = ["opening", "recording", "finishing", "decoding", "loading", "transcribing"];
 const segments = [];
 let api, config, picker, state, timer;
@@ -20,7 +22,8 @@ function errorMessage(text = "") {
 function renderControls() {
   const busy = jobStages.includes(state.stage);
   const recording = state.stage === "recording";
-  const available = state.ready && !pending && !busy;
+  const available = state.ready && state.engine.ready && !pending && !busy;
+  renderFFmpegCard(el("engine"), state.engine, pending);
   el("file").disabled = !available;
   el("lang").disabled = !available;
   el("mic").disabled = recording ? pending : !available;
@@ -76,6 +79,8 @@ function render(snapshot) {
   clearTimeout(timer);
   if (downloadStages.includes(state.stage) || jobStages.includes(state.stage)) {
     timer = setTimeout(poll, 250);
+  } else if (!state.engine.ready && !page.hidden) {
+    timer = setTimeout(poll, 650);
   }
 }
 
@@ -117,6 +122,10 @@ async function initialize() {
   el("picker").append(picker);
   el("lang").setAttribute("aria-label", "语音语言");
   await refresh();
+  new MutationObserver(() => { if (!page.hidden) poll(); })
+    .observe(page, { attributes: true, attributeFilter: ["hidden"] });
+  el("engine-download").onclick = () => invoke(() =>
+    downloadingFFmpeg(state.engine.stage) ? api.pause_download() : api.download_engine());
   el("download").onclick = () => invoke(() => downloadStages.includes(state.stage) ? api.cancel() : api.download());
   el("file").onclick = () => invoke(() => api.open_file(picker.getValue()));
   el("mic").onclick = () => invoke(() => state.stage === "recording" ? api.finish_recording() : api.record(picker.getValue()));
