@@ -4,14 +4,26 @@ body.ds-settings {
   --ds-font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
 }
 [hidden] { display: none !important; }
-.sidebar { background: var(--ds-bg-secondary); box-shadow: inset -1px 0 var(--ds-border); }
-.sidebar-header { margin: 10px 0 16px; }
+.sidebar { background: var(--ds-bg-secondary); box-shadow: inset -1px 0 var(--ds-border); padding-bottom: 16px; }
+.sidebar-title { gap: 8px; }
+.gallery-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ds-accent);
+  border-radius: 3px;
+  background: conic-gradient(transparent 25%, currentColor 0 75%, transparent 0) 0 0 / 100% 100%,
+    linear-gradient(var(--ds-accent-border), var(--ds-accent-border));
+  mask: linear-gradient(90deg, black 44%, transparent 44% 56%, black 56%),
+    linear-gradient(black 44%, transparent 44% 56%, black 56%);
+  mask-composite: intersect;
+}
 .sidebar-icon { justify-content: center; }
 .sidebar-compact .sidebar-primary { scrollbar-width: none; }
-.ds-page { max-width: 1260px; margin: auto; padding: 28px clamp(20px, 3.2vw, 48px) 32px; }
+.ds-page { max-width: 1260px; margin: auto; padding: 16px clamp(20px, 3.2vw, 48px) 32px; }
 .pane-foot, .model-caption, kbd { color: var(--ds-text-secondary); font-size: 12px; }
 .icon { font: 16px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
-h1 { margin: 0 0 20px; font-size: clamp(29px, 3.1vw, 38px); font-weight: 650; letter-spacing: -.045em; }
+h1 { margin: 0 0 12px; font-size: clamp(1.6rem, 3vw, 2.15rem); line-height: 1.25; font-weight: 650; letter-spacing: -.045em; }
 h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
 .workspace {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -58,7 +70,6 @@ kbd { font: 12px var(--ds-font-mono); }
 #download { flex: 0 0 auto; }
 .model-card .progress-bar { display: block; width: calc(100% - 40px); margin: 0 20px 15px; }
 @media (max-width: 700px) {
-  .ds-page { padding-top: 18px; }
   .pane { padding: 0 14px; }
   .pane-head .custom-select { min-width: 96px; }
 }

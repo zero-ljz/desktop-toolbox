@@ -7,13 +7,13 @@
 
   function selectPage(page) {
     for (const panel of pages) panel.hidden = panel !== page;
-    for (const item of menu.children) {
+    for (const item of sidebar.querySelectorAll(".sidebar-item")) {
       if (item.getAttribute("aria-controls") === page.id) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
     }
   }
 
-  for (const page of pages) {
+  for (const page of document.querySelectorAll(".content > .ds-page[data-tool-icon]")) {
     const heading = page.querySelector("h1");
     const button = document.createElement("button");
     button.type = "button";
@@ -27,12 +27,16 @@
     label.className = "sidebar-label";
     label.textContent = heading.textContent;
     button.append(icon, label);
-    button.addEventListener("click", () => {
-      selectPage(page);
-      heading.focus();
-    });
     menu.append(button);
   }
+
+  sidebar.addEventListener("click", event => {
+    const item = event.target.closest(".sidebar-item");
+    if (!item) return;
+    const page = document.getElementById(item.getAttribute("aria-controls"));
+    selectPage(page);
+    page.querySelector("h1").focus();
+  });
 
   selectPage(pages[0]);
   DesktopUIKit.bindSidebar(sidebar, { tooltips: DesktopUIKit });

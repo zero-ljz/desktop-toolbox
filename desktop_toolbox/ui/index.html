@@ -17,10 +17,20 @@
   <div class="app-container">
     <nav class="sidebar" aria-label="工具导航">
       <div class="sidebar-header">
-        <button class="sidebar-toggle" type="button" aria-label="收起导航"><span class="icon" aria-hidden="true">&#xE700;</span></button>
-        <span class="sidebar-title">桌面工具箱</span>
+        <button class="sidebar-toggle" type="button" aria-label="收起导航">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="sidebar-title"><span class="gallery-mark" aria-hidden="true"></span>桌面工具箱</div>
       </div>
-      <div class="sidebar-primary"></div>
+      <div class="sidebar-primary">
+        <div class="sidebar-group-label">工具</div>
+      </div>
+      <div class="sidebar-secondary">
+        <button class="sidebar-item" type="button" aria-controls="about">
+          <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg></span>
+          <span class="sidebar-label">关于</span>
+        </button>
+      </div>
     </nav>
     <main class="content">
       <section class="ds-page" id="translation" data-tool-icon="&#xF2B7;" aria-labelledby="translation-title">
@@ -57,6 +67,18 @@
             <progress id="progress" class="progress-bar" aria-label="模型下载进度" hidden></progress>
           </div>
         </section>
+      </section>
+      <section class="ds-page" id="about" aria-labelledby="about-title" hidden>
+        <h1 id="about-title" tabindex="-1">关于</h1>
+        <div class="section-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">桌面工具箱</span>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建。AI 翻译使用 Hy-MT2-1.8B · Q6_K 在本机处理文本。</div>
+            </div>
+            <span class="setting-desc">版本 0.1.0</span>
+          </div>
+        </div>
       </section>
     </main>
   </div>
