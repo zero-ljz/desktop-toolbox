@@ -66,7 +66,7 @@ Linux x64 语音合成接入 audio.cpp 的 x64 CPU portable 引擎，但该上�
 在对应架构的 Linux 构建机上安装 uv、C/C++ 编译工具、PortAudio 和 Qt 需要的系统库，然后运行 `./build.sh`。Debian/Ubuntu 可先安装：
 
 ```sh
-sudo apt-get install build-essential libportaudio2 libegl1 libopengl0 libnss3 \
+sudo apt-get install build-essential file desktop-file-utils libportaudio2 libegl1 libopengl0 libnss3 \
   libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
   libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
 ./build.sh
