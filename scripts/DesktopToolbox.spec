@@ -8,19 +8,28 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 root = Path(SPECPATH).parent
 macos = sys.platform == "darwin"
 linux = sys.platform == "linux"
-qt_metadata = []
+gui_data = []
+gui_imports = []
+gui_excludes = []
 if linux:
-    for package in ("PySide6", "PySide6_Addons", "PySide6_Essentials", "shiboken6", "QtPy"):
-        qt_metadata += copy_metadata(package)
+    # gi.repository creates modules from the host's typelibs. Ship its Python
+    # loader without running PyInstaller's hooks for the native GTK stack.
+    gui_data = collect_data_files("gi.repository", include_py_files=True)
+    gui_imports = ["webview.platforms.gtk", "gi.importer", "gi._gi_cairo", "cairo"]
+    gui_imports += collect_submodules("gi.overrides")
+    gui_excludes = ["webview.platforms.qt", "gi.repository"]
 analysis = Analysis(
     [str(root / "scripts" / "portable.py")],
     pathex=[str(root)],
     binaries=collect_dynamic_libs("llama_cpp"),
     datas=[(str(root / "desktop_toolbox" / "ui"), "desktop_toolbox/ui")]
-          + copy_metadata("pywhispercpp") + collect_data_files("rapidocr") + qt_metadata,
-    hiddenimports=["rapidocr.main"] + collect_submodules("zeroconf") + (["webview.platforms.qt", "PySide6.QtWebEngineWidgets"] if linux else []),
-    excludes=["PyQt5", "PyQt6", "PySide2", "gi"] if linux else [],
+          + copy_metadata("pywhispercpp") + collect_data_files("rapidocr") + gui_data,
+    hiddenimports=["rapidocr.main"] + collect_submodules("zeroconf") + gui_imports,
+    excludes=gui_excludes,
 )
+if linux:
+    # WebKitGTK and its system processes must load matching GLib/GTK libraries.
+    analysis.exclude_system_libraries(["libportaudio.so*"])
 pyz = PYZ(analysis.pure)
 exe = EXE(
     pyz, analysis.scripts, [], exclude_binaries=True, name="DesktopToolbox",

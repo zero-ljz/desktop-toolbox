@@ -10,7 +10,14 @@ Windows x64 需要 uv 和 Microsoft Edge WebView2 Runtime。双击 `start.cmd`�
 uv run --locked python -m desktop_toolbox
 ```
 
-Linux x86_64 和 ARM64（aarch64）使用同一条命令。桌面窗口采用 PySide6 / Qt WebEngine，翻译使用对应架构的 CPU wheel，FFmpeg 和 ffprobe 也按架构下载。锁定的 PySide6 ARM64 wheel 需要 glibc 2.39 或更高版本，例如 Debian 13 或 Ubuntu 24.04。源码运行还需要 PortAudio 系统库（Debian/Ubuntu 的 `libportaudio2`）。Linux 数据目录遵循 `XDG_DATA_HOME`，默认是 `~/.local/share/desktop-toolbox/`。
+Linux x86_64 和 ARM64（aarch64）使用同一条启动命令。桌面窗口由 pywebview 自动选择后端，项目安装 GTK 绑定并使用系统的 GTK 3 和 WebKitGTK。首次从源码运行前，在 Debian/Ubuntu 上安装以下依赖，uv 会为项目的 Python 3.12 编译 PyGObject 和 Pycairo。
+
+```sh
+sudo apt-get install build-essential pkg-config libcairo2-dev libgirepository1.0-dev \
+  gir1.2-gtk-3.0 gir1.2-webkit2-4.1 libportaudio2
+```
+
+翻译使用对应架构的 CPU wheel，FFmpeg 和 ffprobe 也按架构下载。Linux 数据目录遵循 `XDG_DATA_HOME`，默认是 `~/.local/share/desktop-toolbox/`。
 
 在侧栏底部打开「设置」可选择跟随系统、浅色或深色主题。默认跟随系统主题，手动选择会在下次启动时恢复。
 
@@ -57,18 +64,18 @@ tar -xzf DesktopToolbox-*-linux-*.tar.gz
 ./DesktopToolbox/DesktopToolbox
 ```
 
-请保留可执行文件旁的 `_internal/` 目录，其中包含 Python、Qt WebEngine 和推理运行库。模型和 FFmpeg 组件可在对应工具中按需下载。更新时退出程序，将新版解压到新目录即可继续使用原有模型、组件和设置。它们保存在 `$XDG_DATA_HOME/desktop-toolbox/`（默认 `~/.local/share/desktop-toolbox/`）。
+压缩包使用系统的 GTK 3 和 WebKitGTK。Debian/Ubuntu 用户可运行 `sudo apt-get install libgirepository-1.0-1 gir1.2-gtk-3.0 gir1.2-webkit2-4.1 libportaudio2` 安装桌面和录音运行库。窗口内的音视频预览使用系统的 GStreamer 解码插件。
+
+请保留可执行文件旁的 `_internal/` 目录，其中包含 Python、GTK 的 Python 绑定和推理运行库。模型和 FFmpeg 组件可在对应工具中按需下载。更新时退出程序，将新版解压到新目录即可继续使用原有模型、组件和设置。它们保存在 `$XDG_DATA_HOME/desktop-toolbox/`（默认 `~/.local/share/desktop-toolbox/`）。
 
 Linux x64 语音合成接入 audio.cpp 的 x64 CPU portable 引擎，但该上游二进制要求 glibc 2.43 或更高版本。在 Debian 13、Ubuntu 22.04 等较旧系统上，语音合成页面会说明不兼容并禁用模型下载；其他工具不受此限制。x64 引擎和模型均可在工具中下载。ARM64 使用本机编译的引擎，安装命令见下方「语音合成」。
 
 桌面窗口需要 Linux 图形桌面及系统图形驱动。读取剪贴板截图需要 `wl-paste`（Wayland，`wl-clipboard` 软件包）或 `xclip`（X11），也可直接选择或拖入文件。
 
-在对应架构的 Linux 构建机上安装 uv、C/C++ 编译工具、PortAudio 和 Qt 需要的系统库，然后运行 `./build.sh`。Debian/Ubuntu 可先安装：
+在对应架构的 Linux 构建机上安装 uv 和上方「启动」所列的源码依赖，然后运行：
 
 ```sh
-sudo apt-get install build-essential file libportaudio2 libegl1 libopengl0 libnss3 \
-  libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-  libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
+sudo apt-get install file
 ./build.sh
 ```
 

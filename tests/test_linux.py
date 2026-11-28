@@ -49,14 +49,14 @@ class LinuxTests(unittest.TestCase):
 
     def test_native_children_use_their_own_libraries_in_a_frozen_app(self):
         environment = {"LD_LIBRARY_PATH": "/bundle/_internal", "LD_LIBRARY_PATH_ORIG": "/user/lib",
-                       "QT_PLUGIN_PATH": "/bundle/_internal/PySide6/Qt/plugins"}
+                       "GI_TYPELIB_PATH": "/bundle/_internal/gi_typelibs"}
         with patch.dict(os.environ, environment, clear=True), patch.object(sys, "frozen", True, create=True):
             with patch.object(sys, "_MEIPASS", "/bundle/_internal", create=True):
                 engine = external_environment(self.root)
                 system = external_environment()
         self.assertEqual(engine["LD_LIBRARY_PATH"], str(self.root) + ":/user/lib")
         self.assertEqual(system["LD_LIBRARY_PATH"], "/user/lib")
-        self.assertNotIn("QT_PLUGIN_PATH", system)
+        self.assertNotIn("GI_TYPELIB_PATH", system)
 
     def test_arm64_speech_uses_native_engine_and_only_downloads_weights(self):
         cli = self.root / "audiocpp_cli"

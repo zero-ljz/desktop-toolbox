@@ -1,6 +1,5 @@
 import argparse
 import json
-import os
 import sys
 from functools import partial
 from pathlib import Path
@@ -28,9 +27,6 @@ def main(model_dir=None, argv=None):
             return run_web(model_dir, options)
         except OSError as exc:
             parser.exit(1, f"网页服务启动失败：{exc}\n")
-
-    if sys.platform == "linux":
-        os.environ["QT_API"] = "pyside6"
 
     import webview
     from .api import ToolboxAPI
@@ -71,8 +67,7 @@ def main(model_dir=None, argv=None):
     window.events.loaded += bind_file_drop
     if caption:
         window.events.shown += lambda: caption(api.get_theme())
-    gui = "edgechromium" if sys.platform == "win32" else "qt" if sys.platform == "linux" else None
-    webview.start(gui=gui)
+    webview.start(gui="edgechromium" if sys.platform == "win32" else None)
 
 
 if __name__ == "__main__":
