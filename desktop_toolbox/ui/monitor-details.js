@@ -36,7 +36,7 @@ function groups(view, data) {
       ["运行时间", fields(data, "boot_time process_count current_time time_zone timestamp")]
     ];
     case "memory": return [["物理内存", data.memory], ["交换空间", data.swap]];
-    case "disk": return [["系统卷", data.disk], ["磁盘 I/O · 全部设备累计", data.disk_io]];
+    case "disk": return [["系统盘", data.disk], ["磁盘 I/O · 全部设备累计", data.disk_io]];
     case "network": return [
       ["地址与连接", fields(data, "ip_address tcp4_connection_count tcp6_connection_count")],
       ["网络 I/O · 全部接口累计", data.network]

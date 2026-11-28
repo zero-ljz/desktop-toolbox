@@ -11,6 +11,16 @@ from desktop_toolbox import monitor
 
 
 class MonitorTests(unittest.TestCase):
+    def test_macos_disk_usage_includes_volumes_sharing_the_startup_container(self):
+        root_volume = {"total": 1024, "used": 64, "free": 320, "percent": 16.7}
+        with (
+            patch.object(monitor.sys, "platform", "darwin"),
+            patch.object(monitor, "_counters", return_value=root_volume) as read,
+        ):
+            disk = monitor._system_disk_usage()
+        read.assert_called_once_with(monitor.psutil.disk_usage, "/")
+        self.assertEqual(disk, {"total": 1024, "used": 704, "free": 320, "percent": 68.8})
+
     def test_process_sample_uses_shared_interval_and_keeps_partial_rows(self):
         proc = Mock(pid=12)
         proc.as_dict.return_value = {
@@ -60,6 +70,7 @@ class MonitorTests(unittest.TestCase):
     def test_unavailable_counters_preserve_the_rest_of_the_snapshot(self):
         with (
             patch.object(monitor, "_tcp_counts", side_effect=PermissionError),
+            patch.object(monitor.psutil, "disk_usage", side_effect=OSError),
             patch.object(monitor.psutil, "disk_io_counters", return_value=None),
             patch.object(monitor.psutil, "cpu_percent", return_value=0.0),
             patch.object(monitor, "network_addresses", return_value=[]),
@@ -67,7 +78,7 @@ class MonitorTests(unittest.TestCase):
             data = json.loads(json.dumps(monitor.snapshot()))
         self.assertEqual(data["cpu_usage"], 0.0)
         self.assertGreater(data["memory"]["total"], 0)
-        for key in ("disk_io", "tcp4_connection_count", "tcp6_connection_count", "ip_address"):
+        for key in ("disk", "disk_io", "tcp4_connection_count", "tcp6_connection_count", "ip_address"):
             self.assertIsNone(data[key])
 
     def test_macos_socket_table_includes_listeners_and_dual_stack_sockets(self):

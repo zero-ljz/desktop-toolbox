@@ -39,7 +39,7 @@ function metric(name, icon, color) {
 
 const cpu = metric("CPU 使用率", "developer-board", "cpu");
 const memory = metric("内存占用", "ram", "memory");
-const disk = metric("系统卷占用", "hard-drive", "disk");
+const disk = metric("系统盘占用", "hard-drive", "disk");
 
 const ranking = createProcessRanking(() => {
   clearTimeout(timer);

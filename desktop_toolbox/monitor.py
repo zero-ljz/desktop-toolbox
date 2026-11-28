@@ -64,6 +64,16 @@ def _counters(probe, *args):
     return result._asdict() if result is not None else None
 
 
+def _system_disk_usage():
+    root = Path(os.environ.get("SystemRoot", "C:\\")).anchor if sys.platform == "win32" else "/"
+    disk = _counters(psutil.disk_usage, root)
+    if sys.platform == "darwin" and disk is not None:
+        # APFS shares total and free space across volumes, but psutil's used counts only the root volume.
+        disk["used"] = disk["total"] - disk["free"]
+        disk["percent"] = round(100 * disk["used"] / disk["total"], 1) if disk["total"] else 0.0
+    return disk
+
+
 def _protected_process(pid):
     if pid == os.getpid():
         return "工具箱主进程"
@@ -133,7 +143,6 @@ def snapshot(include_processes=False):
     rows = _read(lambda: _process_rows(processes, identity["cpu_threads"])) if processes is not None else None
     frequency = _read(getattr(psutil, "cpu_freq", lambda: None))
     tcp4, tcp6 = _read(_tcp_counts) or (None, None)
-    root = Path(os.environ.get("SystemRoot", "C:\\")).anchor if sys.platform == "win32" else "/"
     addresses = _read(network_addresses)
     boot = _read(psutil.boot_time)
     now = datetime.now().astimezone()
@@ -142,7 +151,7 @@ def snapshot(include_processes=False):
         **({"processes": rows} if include_processes else {}),
         "cpu_usage": cpu, "cpu_freq": frequency.current if frequency else None,
         "memory": _counters(psutil.virtual_memory), "swap": _counters(psutil.swap_memory),
-        "disk": _counters(psutil.disk_usage, root), "disk_io": _counters(psutil.disk_io_counters),
+        "disk": _system_disk_usage(), "disk_io": _counters(psutil.disk_io_counters),
         "network": _counters(psutil.net_io_counters), "load_avg": _read(psutil.getloadavg),
         "process_count": _read(lambda: len(psutil.pids())), "boot_time": int(boot) if boot else None,
         "ip_address": addresses[0] if addresses else None,
