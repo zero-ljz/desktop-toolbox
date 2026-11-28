@@ -1,5 +1,6 @@
 """Pinned Qwen CustomVoice weights and the matching native inference engine."""
 
+import platform
 import sys
 
 from .model import ModelFile
@@ -24,6 +25,9 @@ RELEASE = "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.6/"
 if sys.platform == "darwin":
     _archive = "audio-v0.9.6-bin-macos-arm64-metal.tar.gz"
     ENGINE = ModelFile(_archive, 40_423_741, "11848bf10d1142f18ec852051ff8dcd90c12b65b95e6f902b487bae565e3dfe0", RELEASE + _archive)
+elif sys.platform == "linux" and platform.machine() == "aarch64":
+    # audio.cpp v0.9.6 has no prebuilt Linux arm64 executable.
+    ENGINE = None
 elif sys.platform == "linux":
     _archive = "audio-v0.9.6-bin-ubuntu-x64-cpu-portable.tar.gz"
     ENGINE = ModelFile(_archive, 75_883_690, "7e447eb6b6c5dffbde9c972c11ff6f4b70442d2301ada2e10e1d9c5ec9c8ac8c", RELEASE + _archive)

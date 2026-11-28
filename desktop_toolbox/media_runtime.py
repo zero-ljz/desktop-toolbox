@@ -29,6 +29,12 @@ ASSETS = {
         ("ffprobe", 19207077, "d986a8ec7b030899fe66a8a288ed809a3543338705a3ce178cfb85869c5d80be",
          45528808, "bb2db6f5d8cef919da12fbf592119a987202a8c060a886f3cab091f9cab90b64"),
     ],
+    "linux-arm64": [
+        ("ffmpeg", 25568691, "754a678672298bc68156adff58aa7385a592c2b30b1d0ae8750c45c915c4bac0",
+         51134160, "6bb182d0d75d23028db82e9e4f723ca69b853d055698486e6984ddb2c06fb8ce"),
+        ("ffprobe", 25493573, "2ab6aba60ee84412dff9188720703376cb4e7aaf7e0b5e43aa8249f2acae5bf8",
+         50994160, "d17ae9b4c297d48e2521ba14e417bb0537c6ff77c584cdbcd6bb0d8d0307a2e8"),
+    ],
     "linux-x64": [
         ("ffmpeg", 29354986, "bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa",
          79826272, "e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99"),
@@ -112,7 +118,7 @@ class _Program(ModelTask):
 class FFmpegRuntime:
     def __init__(self, directory):
         target = f"{sys.platform}-{platform.machine().lower()}".replace("win32-amd64", "win32-x64")
-        target = target.replace("linux-x86_64", "linux-x64")
+        target = target.replace("linux-x86_64", "linux-x64").replace("linux-aarch64", "linux-arm64")
         cache = directory / RELEASE / target
         self._programs = {asset[0]: _Program(cache, target, *asset) for asset in ASSETS.get(target, [])}
 

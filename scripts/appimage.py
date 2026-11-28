@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import platform
 import shutil
 import subprocess
 from pathlib import Path
@@ -10,9 +11,10 @@ from urllib.request import urlopen
 
 
 TOOL_VERSION = "1.9.1"
-TOOL_URL = (f"https://github.com/AppImage/appimagetool/releases/download/{TOOL_VERSION}/"
-            "appimagetool-x86_64.AppImage")
-TOOL_SHA256 = "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+TOOL_SHA256 = {
+    "x86_64": "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0",
+    "aarch64": "f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158",
+}
 
 
 def _digest(path):
@@ -22,15 +24,18 @@ def _digest(path):
 
 def prepare_tool(cache):
     cache.mkdir(parents=True, exist_ok=True)
-    tool = cache / f"appimagetool-{TOOL_VERSION}-x86_64.AppImage"
-    if not tool.is_file() or _digest(tool) != TOOL_SHA256:
+    arch = platform.machine()
+    digest = TOOL_SHA256[arch]
+    url = f"https://github.com/AppImage/appimagetool/releases/download/{TOOL_VERSION}/appimagetool-{arch}.AppImage"
+    tool = cache / f"appimagetool-{TOOL_VERSION}-{arch}.AppImage"
+    if not tool.is_file() or _digest(tool) != digest:
         print(f"下载 appimagetool {TOOL_VERSION}…", flush=True)
         with NamedTemporaryFile(dir=cache, delete_on_close=False) as temp:
-            with urlopen(TOOL_URL, timeout=120) as response:
+            with urlopen(url, timeout=120) as response:
                 shutil.copyfileobj(response, temp)
             temp.close()
             downloaded = Path(temp.name)
-            if _digest(downloaded) != TOOL_SHA256:
+            if _digest(downloaded) != digest:
                 raise ValueError("appimagetool SHA-256 校验失败。")
             downloaded.chmod(0o755)
             downloaded.replace(tool)
@@ -60,7 +65,7 @@ def build_appimage(bundle, output, tool, root, version):
     runtime = output.parent / "appimage-runtime"
     with tool.open("rb") as source:
         runtime.write_bytes(source.read(offset))
-    env = dict(os.environ, ARCH="x86_64", VERSION=version, APPIMAGE_EXTRACT_AND_RUN="1")
+    env = dict(os.environ, ARCH=platform.machine(), VERSION=version, APPIMAGE_EXTRACT_AND_RUN="1")
     # appimagetool's GLib parser can reject non-ASCII absolute paths even with
     # a UTF-8 locale. Keep its arguments relative to the staging directory.
     subprocess.run([tool.resolve(), "--runtime-file", runtime.name, appdir.name, output.name],

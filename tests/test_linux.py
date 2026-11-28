@@ -11,6 +11,8 @@ from unittest.mock import patch
 from desktop_toolbox.api import ToolboxAPI
 from desktop_toolbox.process_env import external_environment
 from desktop_toolbox.synthesis import SynthesisTool, _unpack_cli
+from desktop_toolbox.model import ModelFile
+from desktop_toolbox.synthesis_model import WEIGHTS
 
 
 @unittest.skipUnless(sys.platform == "linux", "Linux runtime and AppImage launcher")
@@ -69,6 +71,19 @@ class LinuxTests(unittest.TestCase):
         self.assertEqual(system["LD_LIBRARY_PATH"], "/user/lib")
         self.assertNotIn("QT_PLUGIN_PATH", system)
 
+    def test_arm64_speech_uses_native_engine_and_only_downloads_weights(self):
+        cli = self.root / "audiocpp_cli"
+        with patch("desktop_toolbox.synthesis.ENGINE", None), patch.dict(os.environ, {"PATH": str(self.root)}, clear=True):
+            missing = SynthesisTool(self.root, None)
+            with self.assertRaisesRegex(ValueError, "ARM64"):
+                missing.download()
+            cli.touch(mode=0o755)
+            tool = SynthesisTool(self.root, None)
+            self.assertEqual(tool._native_cli, cli)
+            self.assertTrue(tool.configuration()["supported"])
+            self.assertEqual([spec for _, spec in tool._files], list(WEIGHTS))
+
+    @patch("desktop_toolbox.synthesis.ENGINE", ModelFile("linux-x64.tar.gz", 1, "", ""))
     def test_unsupported_speech_engine_cannot_download_or_run(self):
         with patch("desktop_toolbox.synthesis.os.confstr", return_value="glibc 2.41"):
             tool = SynthesisTool(self.root, None)

@@ -1,4 +1,4 @@
-"""Build a Windows x64 archive, macOS arm64 disk image, or Linux x64 AppImage."""
+"""Build a Windows x64 archive, macOS arm64 disk image, or native Linux AppImage."""
 
 import ctypes.util
 import os
@@ -18,8 +18,9 @@ NAME = "DesktopToolbox"
 def main():
     if sys.platform == "darwin" and platform.machine() == "arm64":
         suffix = "macos-arm64.dmg"
-    elif sys.platform == "linux" and platform.machine() == "x86_64":
-        suffix = "linux-x64.AppImage"
+    elif sys.platform == "linux" and platform.machine() in {"x86_64", "aarch64"}:
+        arch = "arm64" if platform.machine() == "aarch64" else "x64"
+        suffix = f"linux-{arch}.AppImage"
         from appimage import prepare_tool, build_appimage
 
         if not ctypes.util.find_library("portaudio"):
@@ -31,7 +32,7 @@ def main():
         if not Path(seven_zip).is_file():
             raise SystemExit("请安装 7-Zip，或将 7z.exe 所在目录加入 PATH。")
     else:
-        raise SystemExit("请在原生 Apple Silicon macOS、Windows x64 或 Linux x86_64 环境中构建。")
+        raise SystemExit("请在原生 Apple Silicon macOS、Windows x64 或 Linux x86_64 / ARM64 环境中构建。")
 
     with (ROOT / "pyproject.toml").open("rb") as config:
         version = tomllib.load(config)["project"]["version"]

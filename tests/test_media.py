@@ -2,6 +2,7 @@ import base64
 import gzip
 import hashlib
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,8 @@ def wait_for_engine(engine, name=None):
 class RuntimeTests(unittest.TestCase):
     def test_explicit_download_integrity_and_offline_restart(self):
         target = {"win32": "win32-x64", "darwin": "darwin-arm64", "linux": "linux-x64"}[sys.platform]
+        if sys.platform == "linux" and platform.machine() == "aarch64":
+            target = "linux-arm64"
         raw = b"local test runtime"
         compressed = gzip.compress(raw)
         specs = [(name, len(compressed), hashlib.sha256(compressed).hexdigest(),

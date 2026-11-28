@@ -1,4 +1,4 @@
-name: Linux x64 AppImage
+name: Linux AppImage
 
 on:
   workflow_dispatch:
@@ -8,7 +8,14 @@ permissions:
 
 jobs:
   appimage:
-    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: "2"
@@ -29,6 +36,6 @@ jobs:
         run: uv run --locked python -m unittest discover -s tests -v
       - uses: actions/upload-artifact@v4
         with:
-          name: DesktopToolbox-linux-x64
-          path: dist/DesktopToolbox-*-linux-x64.AppImage
+          name: DesktopToolbox-linux-${{ matrix.arch }}
+          path: dist/DesktopToolbox-*-linux-${{ matrix.arch }}.AppImage
           if-no-files-found: error

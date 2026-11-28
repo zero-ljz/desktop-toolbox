@@ -72,12 +72,22 @@ def _unpack_cli(archive, directory):
 
 class SynthesisTool(ModelTask):
     def __init__(self, directory, file_dialog):
-        self._unavailable = _runtime_error()
+        self._native_cli = None
+        if ENGINE is None:
+            self._native_cli = shutil.which(os.environ.get("TOOLBOX_AUDIOCPP_CLI") or "audiocpp_cli")
+            if self._native_cli:
+                self._native_cli = Path(self._native_cli).resolve()
+            self._unavailable = "" if self._native_cli else (
+                "请安装 Linux ARM64 版 audio.cpp v0.9.6，并将 audiocpp_cli 加入 PATH "
+                "或通过 TOOLBOX_AUDIOCPP_CLI 指定路径。"
+            )
+        else:
+            self._unavailable = _runtime_error()
         self._dialog = file_dialog
         self._audio = b""
         self._version = 0
         self._process = None
-        super().__init__(directory, ENGINE, *WEIGHTS)
+        super().__init__(directory, *(WEIGHTS if ENGINE is None else (ENGINE, *WEIGHTS)))
 
     def configuration(self):
         return {"size": self._size, "speakers": list(SPEAKERS.items()), "languages": list(LANGUAGES.items()),
@@ -117,7 +127,7 @@ class SynthesisTool(ModelTask):
             raise ValueError("模型文件已移除或不完整，请重新下载。")
         with TemporaryDirectory(prefix="toolbox-tts-") as tmp:
             directory = Path(tmp)
-            cli = _unpack_cli(self._directory / ENGINE.filename, directory)
+            cli = self._native_cli or _unpack_cli(self._directory / ENGINE.filename, directory)
             result = directory / "speech.wav"
             command = [str(cli), "--task", "tts", "--family", "qwen3_tts", "--model", str(self._directory.resolve()),
                        "--backend", "metal" if sys.platform == "darwin" else "cpu", "--speaker", speaker,
