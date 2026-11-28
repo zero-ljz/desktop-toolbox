@@ -14,7 +14,6 @@
 .monitor-meta, .monitor-metric p { font-size: 12px; color: var(--ds-text-secondary); }
 #monitor-host { overflow-wrap: anywhere; }
 .monitor-controls { gap: 10px; }
-.monitor-controls .btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .monitor-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ds-text-secondary); }
 .monitor-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .monitor-state[data-state="live"]::before { background: var(--ds-success); box-shadow: 0 0 0 3px var(--ds-success-surface); }

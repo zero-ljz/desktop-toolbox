@@ -21,7 +21,7 @@ function message(text = "") {
 function controls() {
   el("file").disabled = !api || busy;
   for (const input of modes) input.disabled = !doc || busy;
-  el("brush-label").hidden = mode === "person";
+  el("brush-field").hidden = mode === "person";
   el("brush").disabled = !doc || busy;
   el("clear").disabled = !selected || busy;
   el("run").disabled = !ready || !selected || busy;
@@ -172,7 +172,7 @@ async function initialize() {
     controls();
   };
   el("brush").oninput = event => {
-    el("brush-label").querySelector("output").textContent = event.target.value + " px";
+    el("brush-field").querySelector("output").value = event.target.value + " px";
   };
   el("clear").onclick = () => {
     clearMask();

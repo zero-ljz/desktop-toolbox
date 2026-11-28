@@ -109,7 +109,10 @@
             </div>
           </div>
           <div class="speech-language"><label for="speech-lang">语音语言</label><div id="speech-picker"></div></div>
-          <label class="task-awake" data-awake-option hidden><input type="checkbox" class="winui-checkbox" id="speech-awake" disabled>转写期间保持主机唤醒</label>
+          <label class="winui-checkbox-option" data-awake-option hidden>
+            <input type="checkbox" class="winui-checkbox" id="speech-awake" disabled>
+            <span class="winui-checkbox-title">转写期间保持主机唤醒</span>
+          </label>
           <form id="speech-link-form" hidden>
             <textarea id="speech-link-text" class="input-text" rows="2" aria-label="视频链接或分享文案" placeholder="粘贴视频链接或整段分享文案" required></textarea>
             <button id="speech-link-start" class="btn btn-primary" type="submit">开始转写</button>
@@ -245,7 +248,10 @@
             <button type="button" class="btn" id="media-preview" hidden>预览片段开头</button>
           </div>
           <video id="media-player" controls playsinline hidden aria-label="片段预览"></video>
-          <label class="task-awake" data-awake-option hidden><input type="checkbox" class="winui-checkbox" id="media-awake">处理期间保持主机唤醒</label>
+          <label class="winui-checkbox-option" data-awake-option hidden>
+            <input type="checkbox" class="winui-checkbox" id="media-awake">
+            <span class="winui-checkbox-title">处理期间保持主机唤醒</span>
+          </label>
           <p id="media-hint" class="media-muted"></p>
           <div class="media-folder" data-desktop-only><span class="media-muted">保存到</span><strong id="media-folder">各源文件所在目录</strong>
             <button type="button" id="media-choose" class="quiet">更改目录</button>
@@ -288,8 +294,11 @@
             <div id="images-custom-field" hidden><label for="images-edge">自定义像素</label>
               <span class="number-stepper"><input type="number" id="images-edge" min="1" max="32768" step="1" value="1920"></span>
             </div>
-            <div id="images-quality-field"><label for="images-quality">画质 <output id="images-value" for="images-quality">85</output></label>
-              <input id="images-quality" type="range" min="1" max="100" value="85">
+            <div id="images-quality-field"><label for="images-quality">画质</label>
+              <div class="slider-container">
+                <input class="slider" id="images-quality" type="range" min="1" max="100" value="85">
+                <output class="slider-value" id="images-value" for="images-quality">85</output>
+              </div>
             </div>
           </div>
           <p id="images-hint" class="media-muted"></p>
@@ -360,10 +369,11 @@
               <label><input type="radio" name="removal-mode" value="brush" disabled><span>画笔补选</span></label>
               <label><input type="radio" name="removal-mode" value="erase" disabled><span>橡皮擦</span></label>
             </div>
-            <label class="removal-brush" id="removal-brush-label" hidden>笔径
-              <input type="range" id="removal-brush" min="3" max="90" value="24">
-              <output for="removal-brush">24 px</output>
-            </label>
+            <div class="slider-container" id="removal-brush-field" hidden>
+              <label for="removal-brush">笔径</label>
+              <input class="slider" type="range" id="removal-brush" min="3" max="90" value="24">
+              <output class="slider-value" for="removal-brush">24 px</output>
+            </div>
           </div>
           <div class="removal-stage" id="removal-stage" data-file-drop>
             <p id="removal-placeholder">拖入 PNG、JPEG 图片或粘贴截图，再点选人物或涂抹要消除的物体。</p>
@@ -420,7 +430,7 @@
             <div class="transfer-session-info">
               <strong>扫码连接这台电脑</strong>
               <p class="transfer-caption">同一局域网内，持有链接的设备可访问本次共享。</p>
-              <input id="transfer-url" readonly aria-label="共享链接">
+              <input class="input-text" id="transfer-url" readonly aria-label="共享链接">
               <div class="transfer-controls">
                 <button id="transfer-copy" class="btn" type="button">复制链接</button>
                 <button id="transfer-stop" class="quiet" type="button">关闭共享</button>
@@ -454,7 +464,7 @@
           </section>
           <section class="section-card transfer-card" aria-labelledby="transfer-receive-title">
             <div class="transfer-head"><h2 id="transfer-receive-title">接收文件</h2>
-              <label><input id="transfer-uploads" type="checkbox" disabled> 允许接收文件和文本</label>
+              <label class="winui-checkbox-option"><input class="winui-checkbox" id="transfer-uploads" type="checkbox" disabled>允许接收文件和文本</label>
             </div>
             <div class="transfer-folder">
               <span class="transfer-caption">保存到</span>

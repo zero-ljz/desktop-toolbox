@@ -43,6 +43,7 @@ async function importFiles(tool, files, language = "auto", keepAwake = false) {
   const label = document.createElement("span");
   label.setAttribute("role", "status");
   const progress = document.createElement("progress");
+  progress.className = "progress-bar";
   progress.setAttribute("aria-label", "上传进度");
   const cancel = document.createElement("button");
   cancel.className = "quiet";

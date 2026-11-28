@@ -96,6 +96,7 @@ function render(next) {
     if (job.state === "active") {
       if (!bar) {
         bar = document.createElement("progress");
+        bar.className = "progress-bar";
         bar.setAttribute("aria-label", "文件传输进度");
         row.firstElementChild.append(bar);
       }

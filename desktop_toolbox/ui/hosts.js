@@ -80,8 +80,8 @@ function renderManaged() {
     if (inBrowser) {
       line.append(node("span", row.enabled ? "已启用" : "已停用"));
     } else {
-      const label = node("label");
-      const toggle = node("input");
+      const label = node("label", null, "winui-checkbox-option");
+      const toggle = node("input", null, "winui-checkbox");
       toggle.type = "checkbox";
       toggle.checked = row.enabled;
       toggle.disabled = busy || Boolean(review);

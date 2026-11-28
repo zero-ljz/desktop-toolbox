@@ -67,5 +67,4 @@
   padding: 8px 0; border-top: 1px solid var(--ds-border); font-size: 13px; }
 .hosts-rule > div:first-child { flex: 1 1 190px; min-width: 0; overflow-wrap: anywhere; }
 .hosts-rule small { display: block; color: var(--ds-text-secondary); line-height: 1.6; }
-.hosts-rule label { display: inline-flex; align-items: center; gap: 4px; }
 #hosts-diff { padding: 12px; background: var(--ds-control-alt-fill); font: 12px/1.6 var(--ds-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }

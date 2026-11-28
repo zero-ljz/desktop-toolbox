@@ -13,8 +13,7 @@
 .images-row-actions { gap: 3px; }
 #images-notice { white-space: pre-line; }
 #images-hint { margin: 12px 0 0; }
-#images-quality { width: 132px; margin: 0; accent-color: var(--ds-accent); }
-#images-value { font-variant-numeric: tabular-nums; padding-inline-start: 4px; }
+#images-quality-field .slider-container { min-height: 2.25rem; }
 #images-edge { max-width: 100px; }
 .images-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .images-compare figure { margin: 10px 0 0; }

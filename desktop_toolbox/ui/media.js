@@ -129,6 +129,7 @@ function addRow(file) {
     file.audio.length + " 条音轨", file.duration && file.duration.toFixed(2) + " 秒", formatBytes(file.size)].filter(Boolean).join(" · ");
   const detail = document.createElement("small");
   const progress = document.createElement("progress");
+  progress.className = "progress-bar";
   progress.max = 100;
   progress.setAttribute("aria-label", file.name + " 导出进度");
   info.append(name, meta, detail, progress);
