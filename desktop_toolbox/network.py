@@ -1,5 +1,6 @@
-"""Host-side network tools and cancellable path/quality diagnostics."""
+"""Host-side network tools and cancellable diagnostics."""
 
+import asyncio
 import copy
 import ipaddress
 import queue
@@ -14,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import dns_settings, network_discovery, network_dns, network_interfaces
 from .network_interfaces import command_args, domain_input, gateways, ip_input, process_options, route_for
+from .network_tcp import TcpPortCheck, port_range
 
 
 def _resolve(target):
@@ -121,6 +123,7 @@ class NetworkTool:
         self._lock = threading.RLock()
         self._cancel = threading.Event()
         self._worker = None
+        self._tcp = None
         self._closed = False
         self._state = {"id": 0, "stage": "idle"}
 
@@ -145,16 +148,19 @@ class NetworkTool:
     def flush_dns(self):
         dns_settings.flush_cache()
 
-    def status(self):
+    def status(self, page=1, connected_only=False):
         with self._lock:
-            return copy.deepcopy(self._state)
+            state = copy.deepcopy(self._state)
+            if self._tcp is not None:
+                state["tcp"] = self._tcp.snapshot(page, connected_only)
+            return state
 
     def _update(self, **changes):
         with self._lock:
             self._state.update(changes)
 
-    def start(self, mode, target, duration=60):
-        if mode not in ("trace", "quality") or type(duration) != int or duration not in (0, 60):
+    def start(self, mode, target, duration=60, ports=""):
+        if mode not in ("trace", "quality", "tcp") or type(duration) != int or duration not in (0, 60):
             raise ValueError("请选择有效的诊断方式和时长。")
         try:
             target = ip_input(target)
@@ -163,6 +169,7 @@ class NetworkTool:
         with self._lock:
             if self._closed or self._worker:
                 raise ValueError("已有诊断正在进行，请先停止。")
+            self._tcp = TcpPortCheck(*port_range(ports)) if mode == "tcp" else None
             self._cancel.clear()
             self._state = {"id": self._state["id"] + 1, "stage": "running", "mode": mode, "target": target,
                            "duration": duration, "ip": "", "gateway": "", "hops": [], "reached": False,
@@ -214,6 +221,8 @@ class NetworkTool:
                 self._update(ip=ip, interface=interface, gateway=gateway)
                 if mode == "trace":
                     self._trace(ip)
+                elif mode == "tcp":
+                    asyncio.run(self._tcp.run(ip, self._cancel))
                 else:
                     self._quality(ip, gateway, duration)
                 break

@@ -317,10 +317,12 @@
               <fieldset id="net-modes" class="segmented-control" aria-label="诊断方式">
                 <label><input type="radio" name="net-mode" value="trace" checked><span>路径查询</span></label>
                 <label><input type="radio" name="net-mode" value="quality"><span>连接质量</span></label>
+                <label><input type="radio" name="net-mode" value="tcp"><span>TCP 端口检测</span></label>
               </fieldset>
               <div class="net-row">
                 <label class="net-field net-grow">诊断目标<input id="net-target" class="input-text" placeholder="域名、IPv4 或 IPv6" required maxlength="254" spellcheck="false"></label>
                 <div class="net-field" id="net-duration-field" hidden><label for="net-duration">采样时长</label><div id="net-duration-picker"></div></div>
+                <label class="net-field" id="net-ports-field" hidden>端口或范围<input id="net-ports" class="input-text" placeholder="443 或 8000-8010" maxlength="32" required disabled spellcheck="false"></label>
                 <button class="btn btn-primary" id="net-start" disabled>开始查询</button><button class="btn" type="button" id="net-stop" hidden>停止</button>
               </div>
             </form>
@@ -332,6 +334,25 @@
                 <div class="net-legend"><span class="net-target-key">目标</span><span class="net-gateway-key" id="net-gateway-key">网关</span><span>× 未收到响应</span></div>
                 <canvas id="net-chart" role="img" aria-label="目标和网关往返延迟时间曲线"></canvas>
                 <div class="net-scroll"><table><thead><tr><th>测量对象</th><th>平均延迟</th><th>抖动</th><th>丢包率</th><th>样本</th></tr></thead><tbody id="net-stats"></tbody></table></div>
+              </div>
+              <div id="net-tcp-output" hidden>
+                <div id="net-tcp-range" hidden>
+                  <progress id="net-tcp-progress" class="progress-bar" aria-label="端口检测进度"></progress>
+                  <div class="net-tcp-toolbar">
+                    <span id="net-tcp-counts" class="net-caption"></span>
+                    <label class="net-tcp-filter"><input id="net-tcp-connected" type="checkbox">仅看已连通</label>
+                  </div>
+                </div>
+                <p id="net-tcp-empty" class="net-caption" hidden></p>
+                <div id="net-tcp-table" class="net-scroll" hidden><table>
+                  <thead><tr><th scope="col">TCP 端口</th><th scope="col">连接状态</th><th scope="col">连接耗时</th></tr></thead>
+                  <tbody id="net-tcp-rows"></tbody>
+                </table></div>
+                <form id="net-tcp-pages" class="net-tcp-toolbar" hidden>
+                  <button type="button" class="quiet" id="net-tcp-prev">上一页</button>
+                  <label>第 <input type="number" class="input-text" id="net-tcp-page" aria-label="跳至结果页" min="1" required> / <span id="net-tcp-page-count"></span> 页</label>
+                  <button type="button" class="quiet" id="net-tcp-next">下一页</button>
+                </form>
               </div>
             </section>
           </div>

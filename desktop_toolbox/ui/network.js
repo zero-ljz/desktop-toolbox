@@ -6,6 +6,13 @@ const el = id => document.getElementById("net-" + id);
 const page = document.getElementById("network");
 let api, config, loadingConfig = false, discoveryVersion = 0;
 let job = { id: 0, stage: "idle" }, mode = "trace", changing = false, revision = 0, timer;
+let tcpPage = 1;
+const modes = {
+  trace: { start: "开始查询", title: "路径结果", hint: "输入目标，查看沿途节点和每一跳的延迟。" },
+  quality: { start: "开始测量", title: "连接质量", hint: "输入目标，同时测量目标与网关的往返延迟。" },
+  tcp: { start: "开始检测", title: "端口检测结果", hint: "输入目标和端口，检测工具箱主机到目标的 TCP 连接。" }
+};
+const tcpLabels = { connected: "已连通", refused: "连接被拒绝", timeout: "超时", unreachable: "不可达", error: "连接错误" };
 const active = () => ["running", "stopping"].includes(job.stage);
 const visible = () => api && !page.hidden && !document.hidden;
 const node = (tag, text, cls) => {
@@ -154,8 +161,9 @@ function setMode(next) {
   mode = next;
   page.querySelector('input[name="net-mode"][value="' + mode + '"]').checked = true;
   el("duration-field").hidden = mode !== "quality";
-  el("start").textContent = mode === "trace" ? "开始查询" : "开始测量";
-  el("result-title").textContent = mode === "trace" ? "路径结果" : "连接质量";
+  el("ports-field").hidden = mode !== "tcp";
+  el("start").textContent = modes[mode].start;
+  el("result-title").textContent = modes[mode].title;
 }
 el("modes").onchange = event => { setMode(event.target.value); renderJob(); };
 function tr(cells) {
@@ -168,10 +176,34 @@ function chart() {
     drawLatency(el("chart"), job.samples, Boolean(job.gateway));
   }
 }
+function renderTcp(tcp) {
+  el("tcp-range").hidden = tcp.total === 1;
+  el("tcp-progress").max = tcp.total;
+  el("tcp-progress").value = tcp.checked;
+  el("tcp-counts").textContent = Object.entries(tcp.counts)
+    .filter(([key, n]) => key === "connected" || n > 0)
+    .map(([key, n]) => tcpLabels[key] + " " + n).join(" · ");
+  el("tcp-table").hidden = !tcp.rows.length;
+  const empty = tcp.connectedOnly ? "暂无已连通的端口。" : "暂无检测结果。";
+  message("tcp-empty", tcp.rows.length || job.error ? "" : empty);
+  el("tcp-rows").replaceChildren(...tcp.rows.map(r => {
+    const status = tcpLabels[r.status] + (r.detail ? " · " + r.detail : "");
+    const row = tr([r.port, status, r.ms == null ? "—" : r.ms + " ms"]);
+    if (r.status === "connected") row.cells[1].className = "net-connected";
+    return row;
+  }));
+  el("tcp-pages").hidden = tcp.pages <= 1;
+  el("tcp-prev").disabled = tcp.page <= 1;
+  el("tcp-next").disabled = tcp.page >= tcp.pages;
+  el("tcp-page").max = tcp.pages;
+  if (document.activeElement !== el("tcp-page")) el("tcp-page").value = tcp.page;
+  el("tcp-page-count").textContent = tcp.pages;
+}
 function renderJob() {
   const running = active();
   el("modes").disabled = changing || running;
   el("target").disabled = changing || running;
+  el("ports").disabled = mode !== "tcp" || changing || running;
   duration.trigger.disabled = changing || running;
   el("start").hidden = running;
   el("start").disabled = changing || !api;
@@ -180,9 +212,10 @@ function renderJob() {
   const present = job.mode === mode;
   el("trace-output").hidden = !present || mode !== "trace" || !job.hops.length;
   el("quality-output").hidden = !present || mode !== "quality" || !job.samples.length;
+  el("tcp-output").hidden = !present || mode !== "tcp";
   if (!present) {
     el("diag-status").textContent = "";
-    el("diag-detail").textContent = mode === "trace" ? "输入目标，查看沿途节点和每一跳的延迟。" : "输入目标，同时测量目标与网关的往返延迟。";
+    el("diag-detail").textContent = modes[mode].hint;
     return;
   }
   const labels = { running: "诊断中", stopping: "正在停止", stopped: "已停止", done: "已完成", error: "诊断失败" };
@@ -192,11 +225,19 @@ function renderJob() {
   if (job.ip && job.ip !== job.target) detail.push("目标 IP " + job.ip);
   if (mode === "quality" && job.interface !== undefined) detail.push(job.gateway ? "网关 " + job.gateway : "该路径无可用网关");
   if (mode === "quality" && job.samples.length) detail.push("已测 " + job.elapsed + " 秒");
+  if (mode === "tcp") {
+    const t = job.tcp;
+    detail.push("TCP " + (t.first === t.last ? t.first : t.first + "–" + t.last));
+    if (t.total > 1) detail.push("已检测 " + t.checked + " / " + t.total);
+    if (job.stage === "running" && !job.ip) detail.push("正在解析目标…");
+  }
   if (job.error) detail.push(job.error);
   el("diag-detail").textContent = detail.join(" · ");
   if (mode === "trace") {
     el("hops").replaceChildren(...job.hops.map(h => tr([h.hop,
       [...h.names, ...h.ips, ...h.flags].join(" · ") || "未响应", h.probes.map(p => p === "*" ? "超时" : p).join(" / ")])));
+  } else if (mode === "tcp") {
+    renderTcp(job.tcp);
   } else {
     el("gateway-key").hidden = !job.gateway;
     const ms = n => n == null ? "—" : n + " ms";
@@ -209,10 +250,18 @@ function applyJob(next) {
   if (next.id < job.id) return;
   const newJob = next.id !== job.id;
   job = next;
+  if (job.tcp) {
+    tcpPage = job.tcp.page;
+    el("tcp-connected").checked = job.tcp.connectedOnly;
+  }
   if (newJob || active()) {
     setMode(job.mode);
     el("target").value = job.target;
     duration.setValue(job.duration);
+    if (job.tcp) {
+      const { first, last } = job.tcp;
+      el("ports").value = first === last ? first : first + "-" + last;
+    }
   }
   renderJob();
 }
@@ -225,7 +274,7 @@ async function poll() {
   if (!visible() || changing) return;
   const current = ++revision;
   try {
-    const next = await api.status();
+    const next = await readJob();
     if (current === revision) applyJob(next);
   } catch (error) { if (current === revision) message("error", error.message); }
   finally { if (current === revision) schedulePoll(); }
@@ -243,8 +292,23 @@ async function changeJob(operation) {
 }
 function start() {
   const target = el("target").value.trim();
-  return changeJob(() => api.start(mode, target, Number(duration.getValue())));
+  const ports = mode === "tcp" ? el("ports").value.trim() : "";
+  return changeJob(() => api.start(mode, target, Number(duration.getValue()), ports));
 }
+function readJob() {
+  return api.status(tcpPage, el("tcp-connected").checked);
+}
+function goToTcpPage(pageNumber) {
+  tcpPage = pageNumber;
+  void poll();
+}
+el("tcp-connected").onchange = () => goToTcpPage(1);
+el("tcp-prev").onclick = () => goToTcpPage(Math.max(1, tcpPage - 1));
+el("tcp-next").onclick = () => goToTcpPage(tcpPage + 1);
+el("tcp-pages").onsubmit = event => {
+  event.preventDefault();
+  goToTcpPage(el("tcp-page").valueAsNumber);
+};
 async function diagnose(ip) {
   pivot.setValue("net-diagnostics");
   tabChanged();
@@ -257,7 +321,10 @@ async function diagnose(ip) {
   await start();
 }
 el("diag-form").onsubmit = event => { event.preventDefault(); void start(); };
-el("stop").onclick = () => changeJob(() => api.stop(job.id));
+el("stop").onclick = () => changeJob(async () => {
+  await api.stop(job.id);
+  return readJob();
+});
 
 el("route-form").onsubmit = async event => {
   event.preventDefault();
