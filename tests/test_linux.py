@@ -1,6 +1,5 @@
 import io
 import os
-import subprocess
 import sys
 import tarfile
 import tempfile
@@ -15,7 +14,7 @@ from desktop_toolbox.model import ModelFile
 from desktop_toolbox.synthesis_model import WEIGHTS
 
 
-@unittest.skipUnless(sys.platform == "linux", "Linux runtime and AppImage launcher")
+@unittest.skipUnless(sys.platform == "linux", "Linux runtime")
 class LinuxTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -34,18 +33,6 @@ class LinuxTests(unittest.TestCase):
                     self.assertEqual(api.synthesis._directory, expected / "desktop-toolbox/models/qwen3-tts-1.7b-customvoice")
                 finally:
                     api._close()
-
-    def test_launcher_handles_spaces_and_preserves_arguments(self):
-        appdir = self.root / "Toolbox bundle.AppDir"
-        bindir = appdir / "usr/bin"
-        bindir.mkdir(parents=True)
-        launcher = Path(__file__).resolve().parents[1] / "scripts/linux/AppRun"
-        (appdir / "AppRun").write_bytes(launcher.read_bytes())
-        program = bindir / "DesktopToolbox"
-        program.write_text('#!/bin/sh\nprintf "%s\\n" "$QT_API" "$PYWEBVIEW_GUI" "$@"\n')
-        program.chmod(0o755)
-        output = subprocess.check_output(["sh", appdir / "AppRun", "a b", "中文"], cwd=self.root, text=True)
-        self.assertEqual(output.splitlines(), ["pyside6", "qt", "a b", "中文"])
 
     def test_linux_speech_engine_extracts_executable_and_shared_libraries(self):
         archive = self.root / "engine.tar.gz"

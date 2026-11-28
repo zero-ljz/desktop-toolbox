@@ -1,4 +1,4 @@
-name: Linux AppImage
+name: Linux archives
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  appimage:
+  build:
     strategy:
       matrix:
         include:
@@ -27,15 +27,21 @@ jobs:
       - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential file desktop-file-utils libportaudio2 libegl1 libopengl0 libnss3 \
+          sudo apt-get install -y build-essential file libportaudio2 libegl1 libopengl0 libnss3 \
             libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
-      - name: Build AppImage
+      - name: Build archive
         run: ./build.sh
+      - name: Check extracted application
+        run: |
+          tar -xzf dist/DesktopToolbox-*-linux-${{ matrix.arch }}.tar.gz -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          ./DesktopToolbox/DesktopToolbox --help
       - name: Run tests
         run: uv run --locked python -m unittest discover -s tests -v
       - uses: actions/upload-artifact@v4
         with:
           name: DesktopToolbox-linux-${{ matrix.arch }}
-          path: dist/DesktopToolbox-*-linux-${{ matrix.arch }}.AppImage
+          path: dist/DesktopToolbox-*-linux-${{ matrix.arch }}.tar.gz
+          compression-level: 0
           if-no-files-found: error

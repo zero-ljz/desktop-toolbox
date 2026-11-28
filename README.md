@@ -48,33 +48,33 @@ uv run --locked python -m desktop_toolbox --web --host toolbox.example.com --cer
 
 在 Apple Silicon Mac 上安装 uv 和 Xcode 命令行工具，在仓库根目录运行 `./build.sh`。产物为 `dist/DesktopToolbox-<版本号>-macos-arm64.dmg`。脚本使用本地临时签名（ad hoc），并在打包时校验应用签名和镜像完整性。
 
-## Linux x64 和 ARM64 AppImage
+## Linux x64 和 ARM64 压缩包
 
-按架构下载 `DesktopToolbox-<版本号>-linux-x64.AppImage` 或 `DesktopToolbox-<版本号>-linux-arm64.AppImage`，授予执行权限后运行：
+运行 `uname -m` 查看架构。`x86_64` 下载 `linux-x64.tar.gz` 结尾的包，`aarch64` 下载 `linux-arm64.tar.gz` 结尾的包。将下载的文件放在空目录中，在该目录解压并启动程序。
 
 ```sh
-chmod +x DesktopToolbox-*.AppImage
-./DesktopToolbox-*-linux-*.AppImage
+tar -xzf DesktopToolbox-*-linux-*.tar.gz
+./DesktopToolbox/DesktopToolbox
 ```
 
-AppImage 内含 Python、Qt WebEngine 和推理运行库，模型及 FFmpeg 组件仍在对应工具中按需下载。模型、设置和下载组件保存在 `$XDG_DATA_HOME/desktop-toolbox/`（默认 `~/.local/share/desktop-toolbox/`），更新时直接替换 AppImage 即可复用。
+请保留可执行文件旁的 `_internal/` 目录，其中包含 Python、Qt WebEngine 和推理运行库。模型和 FFmpeg 组件可在对应工具中按需下载。更新时退出程序，将新版解压到新目录即可继续使用原有模型、组件和设置。它们保存在 `$XDG_DATA_HOME/desktop-toolbox/`（默认 `~/.local/share/desktop-toolbox/`）。
 
 Linux x64 语音合成接入 audio.cpp 的 x64 CPU portable 引擎，但该上游二进制要求 glibc 2.43 或更高版本。在 Debian 13、Ubuntu 22.04 等较旧系统上，语音合成页面会说明不兼容并禁用模型下载；其他工具不受此限制。x64 引擎和模型均可在工具中下载。ARM64 使用本机编译的引擎，安装命令见下方「语音合成」。
 
-运行需要正常的 Linux 图形桌面及系统图形驱动。若系统没有 FUSE，可使用 `./DesktopToolbox-*-linux-*.AppImage --appimage-extract-and-run`。系统剪贴板截图读取需要 `wl-paste`（Wayland，`wl-clipboard` 软件包）或 `xclip`（X11）；可直接选择文件或拖入文件。
+桌面窗口需要 Linux 图形桌面及系统图形驱动。读取剪贴板截图需要 `wl-paste`（Wayland，`wl-clipboard` 软件包）或 `xclip`（X11），也可直接选择或拖入文件。
 
 在对应架构的 Linux 构建机上安装 uv、C/C++ 编译工具、PortAudio 和 Qt 需要的系统库，然后运行 `./build.sh`。Debian/Ubuntu 可先安装：
 
 ```sh
-sudo apt-get install build-essential file desktop-file-utils libportaudio2 libegl1 libopengl0 libnss3 \
+sudo apt-get install build-essential file libportaudio2 libegl1 libopengl0 libnss3 \
   libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
   libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0
 ./build.sh
 ```
 
-产物位于 `dist/`，文件名以 `linux-x64.AppImage` 或 `linux-arm64.AppImage` 结尾。构建脚本使用 PyInstaller 创建程序目录，再使用固定版本的 appimagetool 1.9.1 打包；首次构建自动下载工具并校验 SHA-256，工具缓存在 `dist/.tools/`。构建过程不需要 FUSE，不会把本地模型或用户数据打进包内。
+构建脚本将 PyInstaller 生成的完整程序目录打包为 `dist/DesktopToolbox-<版本号>-linux-x64.tar.gz` 或 `dist/DesktopToolbox-<版本号>-linux-arm64.tar.gz`。
 
-AppImage 不包含 glibc，兼容范围取决于构建系统。发布时应在计划支持的最旧发行版上构建，再在目标桌面系统上验证；在 Debian 13 上构建的产物不保证能在 Ubuntu 22.04 等旧系统运行。仓库的手动 GitHub Actions 构建分别使用 Ubuntu 22.04 x64 和 Ubuntu 24.04 ARM64，构建完成后可下载 AppImage artifact。
+程序使用系统 glibc。发布时应在计划支持的最旧发行版上构建，再在目标桌面系统上验证。仓库的手动 GitHub Actions 构建分别使用 Ubuntu 22.04 x64 和 Ubuntu 24.04 ARM64，产物可在对应的工作流运行页下载。
 
 ## 翻译
 
@@ -111,7 +111,7 @@ cmake --build audio.cpp/build --target audiocpp_cli -j2
 sudo install -m 755 audio.cpp/build/bin/audiocpp_cli /usr/local/bin/audiocpp_cli
 ```
 
-重启工具箱后，在语音合成页下载模型。若引擎安装在其他目录，启动前通过 `TOOLBOX_AUDIOCPP_CLI` 指定可执行文件的绝对路径。Linux ARM64 的源码版和 AppImage 共用这种方式。
+重启工具箱后，在语音合成页下载模型。若引擎安装在其他目录，启动前通过 `TOOLBOX_AUDIOCPP_CLI` 指定可执行文件的绝对路径。Linux ARM64 的源码版和压缩包版共用这种方式。
 
 模型存放在模型目录的 `qwen3-tts-1.7b-customvoice` 子目录。macOS 源码版的模型目录为 `~/Library/Application Support/desktop-toolbox/models/`。[Qwen 官方模型](https://modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) · [audio.cpp 推理引擎 v0.9.6](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.6)
 
