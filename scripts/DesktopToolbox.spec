@@ -22,7 +22,8 @@ analysis = Analysis(
     [str(root / "scripts" / "portable.py")],
     pathex=[str(root)],
     binaries=collect_dynamic_libs("llama_cpp"),
-    datas=[(str(root / "desktop_toolbox" / "ui"), "desktop_toolbox/ui")]
+    datas=[(str(root / "desktop_toolbox" / "ui"), "desktop_toolbox/ui"),
+           (str(root / "desktop_toolbox" / "assets" / "silero-vad"), "desktop_toolbox/assets/silero-vad")]
           + copy_metadata("pywhispercpp") + collect_data_files("rapidocr") + gui_data,
     hiddenimports=["rapidocr.main"] + collect_submodules("zeroconf") + gui_imports,
     excludes=gui_excludes,

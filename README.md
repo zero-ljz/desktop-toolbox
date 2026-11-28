@@ -96,7 +96,7 @@ sudo apt-get install file
 1. 打开侧栏的「语音转文字」，首次使用时点击「下载模型」。多语言 Whisper small Q5_1 约 190 MB，支持暂停、续传和 SHA-256 校验。
 2. 首次使用时，在同一页点击「下载 FFmpeg」安装音频解码组件（Windows x64 约 29.6 MB，Apple Silicon 约 19.2 MB）。如果已在音视频转换器安装，会自动复用。组件和 Whisper 模型就绪后，点击「选择文件转写」可导入 WAV、MP3、M4A、FLAC 等音频，或带音轨的 MP4、MKV 等视频。语音语言默认自动识别，也可手动指定。
 3. 点击「粘贴视频链接」，粘贴单个视频的网址或整段分享文案，选择语音语言后点击「开始转写」。工具箱使用 yt-dlp 解析链接，优先下载独立音轨，再在本机转写。站点可用性取决于当前解析器、网络和视频的访问权限。仅有合并音视频格式时会下载该文件读取音轨。支持在解析、下载和转写期间停止任务。[yt-dlp 站点列表](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)
-4. 点击「开始录音」使用 Windows 默认输入设备，点击「结束录音并转写」提交本次录音。录音期间可取消。若打开设备失败，请检查 Windows 的输入设备和桌面应用麦克风权限。
+4. 点击「开始录音」使用默认麦克风，点击「结束录音并转写」提交本次录音。录音期间可取消。若打开设备失败，请检查系统的输入设备和麦克风权限。
 5. 结果按时间戳分段显示。完成或停止后，可复制全文、导出 UTF-8 文本或 SRT 字幕。停止转写会保留已经显示的段落。长音频在本地分块处理。
 
 音频和转写结果在本机处理。麦克风录音和链接下载的媒体文件在任务结束或取消后清理。转写结果保留到下次转写或关闭应用，需要长期保存时请导出。
@@ -229,6 +229,8 @@ Windows 和 macOS 使用系统电源管理接口。Linux 从当前图形会话�
 使用 `Hy-MT2-1.8B-Q6_K.gguf`，官方修订为 `a0c709d9fac510f2c807aa3af52872340dc37a4a`。文件大小为 1,474,785,120 字节，SHA-256 为 `d98fe604dec1f28f58f80d7d560f7177e584d3b8e5835862687660e5ff97cb40`。模型遵循 Apache-2.0 许可。[腾讯官方模型与许可](https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/tree/a0c709d9fac510f2c807aa3af52872340dc37a4a)
 
 语音工具使用 `ggml-small-q5_1.bin`，大小为 190,085,487 字节，SHA-256 为 `ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb`。[Whisper 模型文件](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1) · [pywhispercpp](https://github.com/absadiki/pywhispercpp)
+
+应用内置 Silero VAD 6.2，用于在转写前定位人声。模型和 MIT 许可证保存在 `desktop_toolbox/assets/silero-vad/`。[GGML 模型文件](https://huggingface.co/ggml-org/whisper-vad/tree/9ffd54a1e1ee413ddf265af9913beaf518d1639b) · [Silero VAD](https://github.com/snakers4/silero-vad/tree/v6.2)
 
 源码版将模型保存在 `%LOCALAPPDATA%\desktop-toolbox\models\`，便携版使用 EXE 旁的 `data\models\`。已有相同文件时，放入对应目录并启动应用即可校验使用。
 

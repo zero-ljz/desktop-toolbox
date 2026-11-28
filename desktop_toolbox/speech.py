@@ -92,9 +92,8 @@ class SpeechTool(ModelTask):
                     if url:
                         # The parent owns the directory even if a blocked network worker must be killed.
                         with TemporaryDirectory(prefix="toolbox-speech-") as directory:
-                            self._listen(None, language, executable, url, directory)
-                    else:
-                        self._listen(path, language, executable)
+                            return self._listen(None, language, executable, url, directory)
+                    return self._listen(path, language, executable)
 
             name = "网络视频" if url else (path.name if path else "麦克风录音")
             self._start("resolving" if url else "opening", work, name=name,
@@ -105,6 +104,12 @@ class SpeechTool(ModelTask):
             if self._state["stage"] == "recording":
                 self._finish.set()
                 self._update(stage="finishing")
+
+    def cancel(self, task_id=None):
+        with self._lock:
+            super().cancel(task_id)
+            if self._worker is not None and self._state["ready"]:
+                self._update(stage="stopping")
 
     def _listen(self, path, language, executable, url=None, directory=None):
         receiver, sender = self._context.Pipe(duplex=False)
@@ -128,23 +133,21 @@ class SpeechTool(ModelTask):
                     terminal = event
                     break
                 with self._lock:
+                    model.check_cancel(self._cancel)
                     if "segment" in event:
                         self._segments.append(event.pop("segment"))
                     self._update(**event)
-            process.join()
-            if process.exitcode or terminal is None:
-                raise RuntimeError("语音引擎意外退出，请重新转写。")
-            self._update(**terminal)
         finally:
             sender.close()
-            abort.set()
             if process.is_alive():
+                if self._cancel.is_set() or terminal is None:
+                    abort.set()
                 process.join(timeout=1)
             if process.is_alive():
-                if url and os.name == "nt":
+                if os.name == "nt":
                     subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
                                    capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
-                elif url:
+                else:
                     try:
                         os.killpg(process.pid, signal.SIGKILL)
                     except ProcessLookupError:
@@ -153,7 +156,11 @@ class SpeechTool(ModelTask):
                     process.terminate()
                 process.join()
             receiver.close()
+            exitcode = process.exitcode
             process.close()
+        if exitcode or terminal is None:
+            raise RuntimeError("语音引擎意外退出，请重新转写。")
+        return terminal
 
     def _close(self):
         with self._lock:

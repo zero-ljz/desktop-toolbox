@@ -12,9 +12,11 @@ import wave
 from pathlib import Path
 from unittest.mock import patch
 
+from desktop_toolbox import model
 from desktop_toolbox.media import MediaTool
 from desktop_toolbox.media_ffmpeg import inspect_media
 from desktop_toolbox.media_runtime import ASSETS, FFmpegRuntime
+from desktop_toolbox.speech import SpeechTool
 from desktop_toolbox.transcription import RATE, audio_blocks, audio_chunks
 
 
@@ -169,6 +171,24 @@ class MediaExportTests(unittest.TestCase):
         self.assertEqual(len(chunks), 1)
         self.assertEqual(chunks[0][0], 0)
         self.assertEqual(len(chunks[0][1]), RATE)
+
+    def test_silent_file_releases_speech_worker_for_immediate_retry(self):
+        speech = SpeechTool(self.folder, None, self.tool._engine)
+        # A silent track exercises the real spawned decoder without loading Whisper.
+        (self.folder / model.WHISPER.filename).touch()
+        speech._update(ready=True)
+        path = self.folder / "silence.wav"
+        with wave.open(str(path), "wb") as wav:
+            wav.setparams((1, 2, RATE, 0, "NONE", ""))
+            wav.writeframes(bytes(RATE * 2))
+        for session in (1, 2):
+            speech.import_files([path], "auto")
+            deadline = time.monotonic() + 10
+            while (state := speech.status())["stage"] not in ("done", "error"):
+                self.assertLess(time.monotonic(), deadline, state)
+                time.sleep(0.02)
+            self.assertEqual((state["stage"], state["session"], state["segments"]), ("done", session, []))
+            self.assertIsNone(speech._worker)
 
     def test_two_pass_and_clip_modes(self):
         output, info = self.export({"mode": "compress", "size": 0.2, "height": 480})

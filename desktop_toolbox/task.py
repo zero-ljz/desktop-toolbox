@@ -58,15 +58,20 @@ class ModelTask:
             return self.status()
 
     def _run(self, work):
+        terminal = None
         try:
-            work()
+            terminal = work()
         except model.Cancelled:
-            self._update(stage="paused" if not self.status()["ready"] else "cancelled", output="")
+            terminal = dict(stage="paused" if not self._state["ready"] else "cancelled", output="")
         except Exception as exc:
-            self._update(stage="error", error=str(exc), output="")
+            terminal = dict(stage="error", error=str(exc), output="")
         finally:
             with self._lock:
                 self._worker = None
+                if self._state["stage"] == "stopping":
+                    self._update(stage="cancelled", output="")
+                elif isinstance(terminal, dict):
+                    self._update(**terminal)
 
     def _check(self):
         checked = 0
@@ -75,7 +80,7 @@ class ModelTask:
                 self._update(received=checked)
                 raise ValueError("现有模型未通过校验，请点击下载模型。")
             checked += spec.size
-        self._update(stage="idle", ready=True, received=self._size)
+        return dict(stage="idle", ready=True, received=self._size)
 
     def download(self):
         with self._lock:
@@ -97,7 +102,7 @@ class ModelTask:
             self._update(stage="connecting")
             model.install(path, self._cancel, report, spec)
             sizes[index] = spec.size
-        self._update(stage="idle", ready=True, received=self._size)
+        return dict(stage="idle", ready=True, received=self._size)
 
     def cancel(self, task_id=None):
         with self._lock:

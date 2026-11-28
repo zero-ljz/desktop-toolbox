@@ -1,14 +1,21 @@
 """Audio capture, decoding and Whisper inference in a short-lived worker process."""
 
 import os
+import re
 import subprocess
-import threading
 import time
 import wave
 from contextlib import ExitStack, closing
+from pathlib import Path
 from tempfile import TemporaryFile
 
 RATE = 16_000
+VAD_MODEL = Path(__file__).parent / "assets" / "silero-vad" / "ggml-silero-v6.2.0.bin"
+SOUND_CUE = re.compile(
+    r"[\[(【（]\s*(?:music(?:\s+playing)?|background music|instrumental music|applause|"
+    r"laughter|silence|blank_audio|no speech|背景音[乐樂]|音[乐樂]|掌[声聲]|笑[声聲]|[♪♫♬\s]+)\s*[\])】）]",
+    re.IGNORECASE,
+)
 
 
 def record_audio(target, finish, report):
@@ -31,13 +38,13 @@ def record_audio(target, finish, report):
                     if frames // rate != previous:
                         report(seconds=frames // rate)
     except sd.PortAudioError as exc:
-        raise ValueError("无法使用默认麦克风。请检查 Windows 输入设备和桌面应用麦克风权限。") from exc
+        raise ValueError("无法使用默认麦克风。请检查系统的输入设备和麦克风权限。") from exc
     if not frames:
         raise ValueError("没有录到音频，请重新录音。")
     target.seek(0)
 
 
-def audio_blocks(source, executable, abort=None):
+def audio_blocks(source, executable):
     import numpy as np
 
     # fd: keeps the input seekable, including MP4s with their index at the end.
@@ -49,13 +56,6 @@ def audio_blocks(source, executable, abort=None):
             "-flush_packets", "1", "-f", "f32le", "pipe:1"]
     with subprocess.Popen(args, stdin=source, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as decoder:
-        if abort is not None:
-            def cancel_decoder():
-                abort.wait()
-                if decoder.poll() is None:
-                    decoder.kill()
-
-            threading.Thread(target=cancel_decoder, daemon=True).start()
         position = 0
         error = ""
         try:
@@ -112,6 +112,7 @@ def audio_chunks(blocks, seconds=300):
 
 
 def transcribe(source, path, language, report, executable, abort):
+    from _pywhispercpp import whisper_vad_default_params
     import numpy as np
     from pywhispercpp.model import Model
 
@@ -119,7 +120,7 @@ def transcribe(source, path, language, report, executable, abort):
         raise ValueError("语音模型文件已被移除，请重新打开工具箱并下载模型。")
     report(stage="decoding")
     recognizer = None
-    with closing(audio_blocks(source, executable, abort)) as blocks:
+    with closing(audio_blocks(source, executable)) as blocks:
         has_audio = False
         for offset, samples in audio_chunks(blocks):
             has_audio = True
@@ -127,10 +128,16 @@ def transcribe(source, path, language, report, executable, abort):
                 continue
             if recognizer is None:
                 report(stage="loading")
+                if not VAD_MODEL.is_file():
+                    raise ValueError("缺少人声检测组件，请重新安装桌面工具箱。")
+                vad_params = whisper_vad_default_params()
+                # Keep the onset of a word when speech starts after music or silence.
+                vad_params.speech_pad_ms = 250
                 recognizer = Model(
                     str(path), n_threads=min(6, os.cpu_count() or 1),
                     language="" if language == "auto" else language,
                     translate=False, print_progress=False, print_realtime=False,
+                    vad=True, vad_model_path=str(VAD_MODEL), vad_params=vad_params,
                     context_params={"use_gpu": False},
                 )
                 report(stage="transcribing")
@@ -138,15 +145,15 @@ def transcribe(source, path, language, report, executable, abort):
             duration_ms = round(len(samples) * 1000 / RATE)
 
             def on_segment(segment):
-                text = segment.text.strip()
+                text = " ".join(SOUND_CUE.sub(" ", segment.text).split())
                 begin = min(duration_ms, max(0, segment.t0 * 10))
                 end = min(duration_ms, max(begin + 1, segment.t1 * 10))
-                if text and end > begin:
+                if text.strip("♪♫♬ ") and end > begin:
                     report(segment={"start": start_ms + begin, "end": start_ms + end, "text": text})
 
             if len(samples) < RATE:
                 samples = np.pad(samples, (0, RATE - len(samples)))
-            recognizer.transcribe(samples, new_segment_callback=on_segment)
+            recognizer.transcribe(samples, new_segment_callback=on_segment, abort_callback=abort.is_set)
         if not has_audio:
             raise ValueError("音轨为空，请选择其他文件。")
 
@@ -156,11 +163,12 @@ def speech_worker(sender, finish, model_path, media_path, language, executable, 
         sender.send(event)
 
     try:
+        # Let the parent stop a stalled decoder or downloader together with this worker.
+        if os.name != "nt":
+            os.setsid()
         if url:
             from .video_link import download_audio
 
-            if os.name != "nt":
-                os.setsid()
             media_path = download_audio(url, directory, executable, report, abort)
         with ExitStack() as stack:
             if media_path is None:

@@ -7,7 +7,7 @@ import { downloadingFFmpeg, renderFFmpegCard } from "./ffmpeg-card.js";
 const el = id => document.getElementById("speech-" + id);
 const card = document.querySelector("#speech .model-card");
 const page = document.getElementById("speech");
-const jobStages = ["resolving", "fetching", "opening", "recording", "finishing", "decoding", "loading", "transcribing"];
+const jobStages = ["resolving", "fetching", "opening", "recording", "finishing", "decoding", "loading", "transcribing", "stopping"];
 const segments = [];
 let api, config, picker, state, timer;
 let pending = false, recorder, recordingLanguage, recordedFile;
@@ -37,7 +37,7 @@ function renderControls() {
   el("mic-label").textContent = recording ? "结束录音并转写" : recordedFile ? "重试转写录音" : "开始录音";
   el("saved-recording").hidden = !recordedFile || pending;
   el("stop").hidden = !busy;
-  el("stop").disabled = pending;
+  el("stop").disabled = pending || state.stage === "stopping";
   el("stop").textContent = recording ? "取消录音" : "停止转写";
   el("download").disabled = pending || ["checking", "verifying"].includes(state.stage);
   for (const id of ["copy", "txt", "srt"]) el(id).disabled = pending || busy || !segments.length;
@@ -69,8 +69,8 @@ function render(snapshot) {
   }
   el("segments").append(fragment);
   el("placeholder").hidden = segments.length > 0;
-  el("placeholder").textContent = jobStages.includes(state.stage) ? "正在等待转写结果…" :
-    (state.stage === "done" ? "未识别到语音。" : "转写结果将在这里显示。");
+  el("placeholder").textContent = state.stage === "done" ? "未识别到语音。请确认音频中有清晰的人声。" :
+    jobStages.includes(state.stage) && state.stage !== "stopping" ? "正在等待转写结果…" : "转写结果将在这里显示。";
   if (atEnd) scroll.scrollTop = scroll.scrollHeight;
   const labels = {
     resolving: "正在解析视频链接…",
@@ -78,8 +78,9 @@ function render(snapshot) {
     opening: "正在打开音频…", recording: "正在录音 · " + clock(state.seconds || 0),
     finishing: "正在结束录音…", decoding: "正在读取音轨…", loading: "正在加载语音模型…",
     transcribing: segments.length ? `正在转写 · 已识别 ${segments.length} 段` : "正在转写…",
+    stopping: "正在停止…",
     cancelled: segments.length ? `已停止 · 保留 ${segments.length} 段` : "已停止",
-    done: `已完成 · ${segments.length} 段 · ${state.elapsed} 秒`
+    done: `已完成 · ${segments.length} 段 · 用时 ${state.elapsed} 秒`
   };
   el("status").textContent = recorder ? "正在使用此设备的麦克风 · " + clock(Math.floor((Date.now() - recorder.since) / 1000)) : labels[state.stage] || "";
   el("name").textContent = state.name || "";
