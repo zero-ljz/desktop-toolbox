@@ -18,6 +18,9 @@ class ImageTextTool(ModelTask):
     def configuration(self):
         return {"size": self._size}
 
+    def _unload_model(self):
+        self._engine = None
+
     def _require_models(self):
         if not self.status()["ready"]:
             raise ValueError("请先下载并校验图片识别模型。")
@@ -46,6 +49,7 @@ class ImageTextTool(ModelTask):
 
         # pywebview runs bridge calls on background threads. Share one CPU engine.
         with self._engine_lock:
+            self._require_models()
             try:
                 source.thumbnail((2000, 2000), Image.Resampling.LANCZOS)
                 image = ImageOps.exif_transpose(source)

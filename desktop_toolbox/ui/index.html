@@ -16,6 +16,7 @@
   <script defer src="vendor/sidebar.browser.js"></script>
   <script defer src="navigation.js"></script>
   <script type="module" src="settings.js"></script>
+  <script type="module" src="components.js"></script>
   <script type="module" src="translation.js"></script>
   <script type="module" src="speech.js"></script>
   <script type="module" src="synthesis.js"></script>
@@ -60,148 +61,422 @@
       </div>
     </nav>
     <main class="content">
-      <section class="ds-page" id="translation" data-tool-icon="translate" aria-labelledby="translation-title">
-        <h1 id="translation-title" tabindex="-1">AI 翻译</h1>
-        <div class="workspace">
-          <section class="pane" aria-labelledby="source-title">
-            <div class="pane-head"><label id="source-title" for="input">原文</label><div id="source-picker"></div></div>
-            <textarea id="input" spellcheck="false" dir="auto" placeholder="输入或粘贴要翻译的文本…" maxlength="6000"></textarea>
-            <div class="pane-foot"><span id="count">0 / 6000</span><button id="clear" type="button" class="quiet" disabled>清空</button></div>
-          </section>
-          <button id="swap" type="button" class="btn swap" aria-label="交换语言和文本" title="请选择具体的原文语言后交换" disabled><span class="icon" data-icon="arrow-swap" aria-hidden="true"></span></button>
-          <section class="pane result" aria-labelledby="target-title">
-            <div class="pane-head"><label id="target-title" for="output">译文</label><div id="target-picker"></div></div>
-            <textarea id="output" readonly dir="auto" placeholder="译文将显示在这里"></textarea>
-            <div class="pane-foot"><span id="translation-status" role="status"></span><button id="copy" type="button" class="quiet" disabled><span class="icon" data-icon="copy" aria-hidden="true"></span> 复制</button></div>
-          </section>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn btn-primary" id="translate" disabled><span class="icon" data-icon="translate" aria-hidden="true"></span><span id="translate-label">翻译</span></button>
-          <kbd>Ctrl + Enter</kbd>
-        </div>
-        <p id="message" class="message" role="alert" hidden></p>
-        <section class="model-area" aria-labelledby="model-heading">
-          <h2 id="model-heading">本地模型</h2>
-          <div class="section-card model-card">
-            <div class="model-row">
-              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
-              <div class="model-info">
-                <strong lang="en">Hy-MT2-1.8B <span>·</span> Q6_K</strong>
-                <div class="model-caption"><span id="model-dot"></span><span id="model-status" role="status">正在连接桌面应用…</span></div>
-              </div>
-              <button id="download" class="btn" type="button" disabled>下载模型</button>
-            </div>
-            <progress id="progress" class="progress-bar" aria-label="模型下载进度" hidden></progress>
+      <section class="ds-page" id="monitor" data-tool-icon="desktop-pulse" aria-labelledby="monitor-title">
+        <header class="monitor-header">
+          <div>
+            <h1 id="monitor-title" tabindex="-1">系统资源监控</h1>
+          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
+            <p id="monitor-host" class="monitor-meta">正在读取本机信息…</p>
           </div>
-        </section>
-      </section>
-      <section class="ds-page" id="speech" data-tool-icon="mic" aria-labelledby="speech-title" hidden>
-        <h1 id="speech-title" tabindex="-1">语音转文字</h1>
-        <div class="section-card speech-input" id="speech-drop" data-file-drop>
-          <div class="speech-source">
-            <h2>音频来源</h2>
-            <p class="import-hint">可拖入音视频文件，或粘贴含视频链接的分享文案。</p>
-            <div class="speech-actions">
-              <button id="speech-file" class="btn btn-primary" type="button" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span> 选择文件转写</button>
-              <button id="speech-link" class="btn" type="button" aria-controls="speech-link-form" aria-expanded="false" disabled><span class="icon" data-icon="link" aria-hidden="true"></span> 粘贴视频链接</button>
-              <button id="speech-mic" class="btn" type="button" disabled><span class="icon" data-icon="mic" aria-hidden="true"></span> <span id="speech-mic-label">开始录音</span></button>
-              <button id="speech-stop" class="btn" type="button" hidden>停止转写</button>
-            </div>
+          <div class="monitor-controls">
+            <button class="quiet" id="file-owner-open" type="button" aria-controls="file-owner-panel" aria-expanded="false" disabled>查文件占用 ›</button>
+            <span class="monitor-state" id="monitor-state" role="status">等待读数</span>
+            <button class="btn" id="monitor-pause" type="button" disabled>
+              <span class="icon" data-icon="pause" aria-hidden="true"></span><span>暂停</span>
+            </button>
           </div>
-          <div class="speech-language"><label for="speech-lang">语音语言</label><div id="speech-picker"></div></div>
-          <label class="winui-checkbox-option" data-awake-option hidden>
-            <input type="checkbox" class="winui-checkbox" id="speech-awake" disabled>
-            <span class="winui-checkbox-title">转写期间保持主机唤醒</span>
-          </label>
-          <form id="speech-link-form" hidden>
-            <textarea id="speech-link-text" class="input-text" rows="2" aria-label="视频链接或分享文案" placeholder="粘贴视频链接或整段分享文案" required></textarea>
-            <button id="speech-link-start" class="btn btn-primary" type="submit">开始转写</button>
+        </header>
+        <div id="monitor-metrics" class="monitor-metrics"></div>
+        <section class="monitor-panel process-panel" id="file-owner-panel" aria-labelledby="file-owner-title" hidden>
+          <div class="monitor-panel-head">
+            <h2 id="file-owner-title">文件占用查询</h2>
+            <button class="quiet" id="file-owner-close" type="button">收起</button>
+          </div>
+          <form id="file-owner-form">
+            <button class="btn" id="file-owner-pick" type="button" data-desktop-only data-file-drop>选择或拖入文件</button>
+            <input class="input-text" id="file-owner-path" aria-label="工具箱主机上的文件绝对路径" placeholder="输入文件绝对路径" spellcheck="false" autocomplete="off">
+            <button class="btn" id="file-owner-query" type="submit" disabled>查询</button>
           </form>
-        </div>
-        <div id="speech-saved-recording" class="browser-actions" hidden>
-          <span>录音已保留在此页面</span>
-          <a id="speech-save-recording" download>下载录音</a>
-          <button id="speech-discard-recording" type="button" class="quiet">丢弃录音</button>
-        </div>
-        <p class="setting-desc" id="speech-mic-note" hidden>在此设备录音需要 HTTPS 或本机 localhost，也可选择音频文件。</p>
-        <p id="speech-error" class="message" role="alert" hidden></p>
-        <section class="section-card speech-result" aria-labelledby="speech-result-title">
-          <div class="speech-result-head">
-            <h2 id="speech-result-title">转写结果</h2>
-            <span id="speech-name" class="speech-name" dir="auto"></span>
-          </div>
-          <div id="speech-scroll" class="speech-scroll" tabindex="0" aria-label="带时间戳的转写分段">
-            <p id="speech-placeholder">转写结果将在这里显示。</p>
-            <ol id="speech-segments" class="speech-segments"></ol>
-          </div>
-          <div class="pane-foot speech-footer">
-            <span id="speech-status" role="status"></span>
-            <div class="speech-actions">
-              <button id="speech-copy" class="quiet" type="button" disabled>复制全文</button>
-              <button id="speech-txt" class="quiet" type="button" disabled>导出 TXT</button>
-              <button id="speech-srt" class="quiet" type="button" disabled>导出 SRT</button>
-            </div>
+          <p class="monitor-meta" id="file-owner-status" role="status"></p>
+          <div class="process-table-wrap" id="file-owner-table" hidden>
+            <table aria-labelledby="file-owner-title">
+              <thead><tr><th scope="col">进程名</th><th scope="col">PID</th></tr></thead>
+              <tbody id="file-owner-rows"></tbody>
+            </table>
           </div>
         </section>
-        <section class="model-area" aria-labelledby="speech-model-heading">
-          <h2 id="speech-model-heading">本地模型与组件</h2>
-          <div class="section-card model-card">
-            <div class="model-row">
-              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
-              <div class="model-info">
-                <strong lang="en">Whisper small <span>·</span> Q5_1</strong>
-                <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div>
-              </div>
-              <button id="speech-download" class="btn" type="button" disabled>下载模型</button>
-            </div>
-            <progress class="progress-bar" aria-label="语音模型下载进度" hidden></progress>
+        <section class="monitor-panel process-panel" id="process-panel" aria-labelledby="process-title" hidden>
+          <div class="monitor-panel-head">
+            <h2 id="process-title">进程排行</h2>
+            <button id="process-close" class="quiet" type="button">收起</button>
           </div>
-          <div id="speech-engine" class="section-card model-card" hidden>
-            <div class="model-row">
-              <span class="model-icon icon" data-icon="video-clip" aria-hidden="true"></span>
-              <div class="model-info"><strong>FFmpeg 音频解码</strong>
-                <div class="model-caption"><span></span><span role="status"></span></div>
-              </div>
-              <button type="button" id="speech-engine-download" class="btn" disabled>下载 FFmpeg</button>
-            </div>
-            <progress class="progress-bar" aria-label="FFmpeg 下载进度" hidden></progress>
+          <input id="process-search" class="input-text" type="search" placeholder="搜索进程名或 PID" aria-label="搜索进程名或 PID">
+          <div class="process-table-wrap">
+            <table aria-labelledby="process-title">
+              <thead><tr>
+                <th scope="col">进程名</th><th scope="col">PID</th>
+                <th scope="col"><button type="button" data-sort="cpu" title="按整机 CPU 占比排行">CPU</button></th>
+                <th scope="col"><button type="button" data-sort="memory" title="按常驻内存排行">内存</button></th>
+                <th scope="col">操作</th>
+              </tr></thead>
+              <tbody id="process-rows"></tbody>
+            </table>
           </div>
+          <p class="monitor-meta" id="process-empty"></p>
+          <div class="process-footer">
+            <span class="monitor-meta" id="process-count"></span>
+            <div id="process-pages" hidden>
+              <button id="process-prev" class="quiet" type="button">上一页</button>
+              <button id="process-next" class="quiet" type="button">下一页</button>
+            </div>
+          </div>
+          <p id="process-feedback" role="status"></p>
+        </section>
+        <dialog class="ds-dialog" id="process-dialog" aria-labelledby="process-dialog-title" aria-describedby="process-dialog-message">
+          <h3 class="ds-dialog-title" id="process-dialog-title">结束进程？</h3>
+          <div class="ds-dialog-message" id="process-dialog-message"></div>
+          <div class="ds-dialog-actions">
+            <button type="button" class="btn" id="process-cancel" autofocus>取消</button>
+            <button type="button" class="btn btn-danger" id="process-confirm">结束进程</button>
+          </div>
+        </dialog>
+        <div class="monitor-middle">
+          <section class="monitor-trend" aria-labelledby="monitor-trend-title">
+            <div class="monitor-panel-head">
+              <h2 id="monitor-trend-title">使用率趋势</h2>
+              <div class="monitor-legend"><span>CPU</span><span>内存</span></div>
+            </div>
+            <div class="monitor-plot">
+              <div class="monitor-y" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+              <canvas id="monitor-chart" role="img" aria-label="最近 60 秒的 CPU 和内存使用率曲线"></canvas>
+              <div class="monitor-x" aria-hidden="true"><span id="monitor-start">10 秒前</span><span id="monitor-mid">5 秒前</span><span>采样时刻</span></div>
+            </div>
+            <dl class="monitor-trend-foot">
+              <div><dt>进程数</dt><dd id="monitor-processes">—</dd></div>
+              <div><dt>运行时间</dt><dd id="monitor-uptime">—</dd></div>
+              <div><dt>负载 · 1 / 5 / 15 分钟</dt><dd id="monitor-load">—</dd></div>
+            </dl>
+          </section>
+          <section class="monitor-panel monitor-network" aria-labelledby="monitor-network-title">
+            <div class="monitor-panel-head">
+              <h2 id="monitor-network-title">网络活动</h2>
+              <button class="quiet" id="port-open" type="button" aria-controls="port-panel" aria-expanded="false" disabled>查端口 ›</button>
+            </div>
+            <div class="monitor-rate"><i aria-hidden="true">↓</i><span>接收</span>
+              <div><strong id="monitor-recv">—</strong><small id="monitor-recv-total"></small></div>
+            </div>
+            <div class="monitor-rate"><i aria-hidden="true">↑</i><span>发送</span>
+              <div><strong id="monitor-sent">—</strong><small id="monitor-sent-total"></small></div>
+            </div>
+            <dl class="monitor-connections">
+              <div><dt>TCP / IPv4</dt><dd id="monitor-tcp4">—</dd></div>
+              <div><dt>TCP / IPv6</dt><dd id="monitor-tcp6">—</dd></div>
+            </dl>
+          </section>
+        </div>
+        <section class="monitor-panel process-panel" id="port-panel" aria-labelledby="port-title" hidden>
+          <div class="monitor-panel-head">
+            <h2 id="port-title">本机端口占用</h2>
+            <div class="monitor-controls">
+              <button class="btn" id="port-refresh" type="button">刷新</button>
+              <button class="quiet" id="port-close" type="button">收起</button>
+            </div>
+          </div>
+          <input class="input-text" id="port-search" type="search" inputmode="numeric" placeholder="输入本地端口号" aria-label="按本地端口号精确查询">
+          <p class="monitor-meta" id="port-status" role="status"></p>
+          <div class="process-table-wrap" id="port-table" hidden>
+            <table aria-labelledby="port-title">
+              <thead><tr><th scope="col">端口</th><th scope="col">协议</th><th scope="col">本地地址</th><th scope="col">状态</th><th scope="col">进程名</th><th scope="col">PID</th><th scope="col">操作</th></tr></thead>
+              <tbody id="port-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="monitor-panel monitor-details" aria-labelledby="monitor-details-title">
+          <div class="monitor-panel-head">
+            <h2 id="monitor-details-title">指标明细</h2>
+            <span class="monitor-meta">采样时间 <time id="monitor-time">—</time></span>
+          </div>
+          <div class="monitor-tabs" role="radiogroup" aria-label="指标类别">
+            <label><input type="radio" name="monitor-view" value="system" checked><span>系统</span></label>
+            <label><input type="radio" name="monitor-view" value="memory"><span>内存</span></label>
+            <label><input type="radio" name="monitor-view" value="disk"><span>磁盘</span></label>
+            <label><input type="radio" name="monitor-view" value="network"><span>网络</span></label>
+            <label><input type="radio" name="monitor-view" value="raw"><span>原始 JSON</span></label>
+          </div>
+          <div id="monitor-fields"></div>
         </section>
       </section>
-      <section class="ds-page" id="synthesis" data-tool-icon="speaker-2" aria-labelledby="synthesis-title" hidden>
-        <h1 id="synthesis-title" tabindex="-1">语音合成</h1>
-        <div class="section-card synthesis-editor">
-          <label for="synthesis-text">文本内容</label>
-          <textarea class="input-text" id="synthesis-text" dir="auto" placeholder="输入或粘贴要合成语音的文本…"></textarea>
-          <div class="synthesis-options">
-            <div><label for="synthesis-voice">音色</label><div id="synthesis-voice-picker"></div></div>
-            <div><label for="synthesis-language">文本语言</label><div id="synthesis-language-picker"></div></div>
-            <div class="synthesis-instruction"><label for="synthesis-instruction">语气说明（可选）</label>
-              <input class="input-text" id="synthesis-instruction" type="text" placeholder="例如：语速舒缓，像在讲故事">
-            </div>
+      <section class="ds-page" id="storage" data-tool-icon="hard-drive" aria-labelledby="storage-title" hidden>
+        <header class="storage-head">
+          <h1 id="storage-title" tabindex="-1">磁盘空间分析器</h1>
+          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
+          <div id="storage-actions" hidden>
+            <button class="btn" type="button" id="storage-stop" hidden>停止扫描</button>
+            <button class="btn" type="button" id="storage-again">重新扫描</button>
+            <button class="btn" type="button" id="storage-change" aria-controls="storage-sources">更换位置</button>
+          </div>
+        </header>
+        <div class="storage-box storage-sources" id="storage-sources">
+          <h2>扫描位置</h2>
+          <div class="storage-source-grid">
+            <button type="button" data-source="folder" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span>
+              <strong>选择文件夹</strong><small>浏览本机或外接磁盘</small></button>
+            <button type="button" data-source="downloads" disabled><span class="storage-arrow" aria-hidden="true">↓</span>
+              <strong>下载文件夹</strong><small>检查下载文件的占用</small></button>
+            <button type="button" data-source="system" disabled><span class="icon" data-icon="hard-drive" aria-hidden="true"></span>
+              <strong>系统盘</strong><small>扫描系统数据所在卷</small></button>
           </div>
         </div>
-        <div class="actions">
-          <button id="synthesis-run" class="btn btn-primary" type="button" disabled>合成语音</button>
-          <button id="synthesis-stop" class="btn" type="button" hidden>停止合成</button>
-          <span class="speech-name" id="synthesis-status" role="status"></span>
+        <p class="message" id="storage-error" role="alert" hidden></p>
+        <div id="storage-result" hidden>
+          <section class="storage-summary" aria-label="扫描概况">
+            <div class="storage-summary-head"><strong id="storage-root" dir="auto"></strong><span id="storage-state" role="status"></span></div>
+            <dl>
+              <div><dt>文件占用合计</dt><dd id="storage-bytes">—</dd></div>
+              <div><dt>文件</dt><dd id="storage-files">—</dd></div>
+              <div><dt>文件夹</dt><dd id="storage-folders">—</dd></div>
+              <div><dt>已跳过</dt><dd id="storage-skipped">—</dd></div>
+            </dl>
+            <div class="storage-reference"><span id="storage-logical"></span><span id="storage-volume"></span></div>
+          </section>
+          <nav class="storage-trail" id="storage-trail" aria-label="目录路径"></nav>
+          <div class="storage-toolbar">
+            <div id="storage-modes" class="segmented-control" role="radiogroup" aria-label="浏览方式">
+              <label><input type="radio" name="storage-mode" value="directory" checked><span>当前目录</span></label>
+              <label><input type="radio" name="storage-mode" value="files"><span>递归找大文件</span></label>
+            </div>
+            <div id="storage-filter" hidden></div>
+          </div>
+          <div class="storage-grid">
+            <section class="storage-box storage-chart"><header><h2>空间分布</h2><span id="storage-scope"></span></header>
+              <div id="storage-map" aria-label="按文件占用空间绘制的矩形树图"></div>
+            </section>
+            <section class="storage-box storage-list"><header><h2>按磁盘占用排序</h2><span id="storage-count"></span></header>
+              <ol id="storage-rows"></ol>
+              <div id="storage-pagination" hidden><button type="button" class="quiet" id="storage-prev">上一页</button>
+                <span id="storage-page"></span><button type="button" class="quiet" id="storage-next">下一页</button></div>
+            </section>
+          </div>
+          <div class="storage-location"><span id="storage-selected" dir="auto"></span>
+            <button type="button" class="btn" id="storage-reveal">在文件管理器中定位</button></div>
+          <p class="storage-note">按文件已分配的磁盘空间统计，硬链接只计一次。克隆文件共享的磁盘块可能重复计入。</p>
         </div>
-        <p id="synthesis-error" class="message" role="alert" hidden></p>
-        <section class="section-card speech-result" id="synthesis-result" aria-labelledby="synthesis-result-title" hidden>
-          <div class="speech-result-head"><h2 id="synthesis-result-title">合成结果</h2>
-            <button id="synthesis-export" class="quiet" type="button">导出 WAV</button></div>
-          <audio id="synthesis-player" controls preload="metadata" aria-label="试听合成语音"></audio>
+      </section>
+      <section class="ds-page" id="awake" data-tool-icon="drink-coffee" aria-labelledby="awake-title" hidden>
+        <h1 id="awake-title" tabindex="-1">保持唤醒</h1>
+        <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
+        <div class="section-card awake-summary" role="status">
+          <span class="model-icon icon" data-icon="drink-coffee" aria-hidden="true"></span>
+          <div><strong id="awake-state">正在读取主机状态…</strong>
+            <div class="setting-desc" id="awake-detail"></div></div>
+        </div>
+        <form id="awake-form">
+          <fieldset class="section-card" id="awake-settings" aria-label="唤醒设置" disabled>
+            <div class="setting-row">
+              <span class="setting-info setting-label" id="awake-mode-label">保持时长</span>
+              <div class="segmented-control" role="radiogroup" aria-labelledby="awake-mode-label">
+                <label><input type="radio" name="awake-mode" value="timed" checked><span>定时</span></label>
+                <label><input type="radio" name="awake-mode" value="manual"><span>直到手动关闭</span></label>
+              </div>
+            </div>
+            <div class="setting-row" id="awake-time-row">
+              <label class="setting-info setting-label" for="awake-minutes">时长（分钟）</label>
+              <span class="number-stepper"><input type="number" id="awake-minutes" value="60" min="1" step="1" required></span>
+            </div>
+            <label class="setting-row" for="awake-display">
+              <span class="setting-info"><span class="setting-label">屏幕保持常亮</span>
+                <span class="setting-desc" id="awake-display-note">关闭时，屏幕可按系统设置熄灭。</span></span>
+              <input class="winui-checkbox" type="checkbox" id="awake-display" aria-describedby="awake-display-note">
+            </label>
+          </fieldset>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" id="awake-start" disabled>开始保持唤醒</button>
+            <button class="btn" type="button" id="awake-stop" hidden>结束手动唤醒</button>
+          </div>
+        </form>
+        <p class="message" role="alert" id="awake-error" hidden></p>
+      </section>
+      <section class="ds-page" id="network" data-tool-icon="globe" aria-labelledby="network-title" hidden>
+        <header class="net-header">
+          <div><h1 id="network-title" tabindex="-1">网络工具</h1><p class="host-caption" data-browser-only>测试主机 · <span id="net-host" class="host-name"></span></p></div>
+          <button class="quiet" type="button" id="net-monitor">查看网络活动 ›</button>
+        </header>
+        <p id="net-error" class="message" role="alert" hidden></p>
+        <div class="pivot" id="net-pivot">
+          <div role="tablist" aria-label="网络工具">
+            <button type="button" role="tab" id="net-tab-devices" aria-controls="net-devices" aria-selected="true">设备发现</button>
+            <button type="button" role="tab" id="net-tab-diagnostics" aria-controls="net-diagnostics" tabindex="-1">网络诊断</button>
+            <button type="button" role="tab" id="net-tab-config" aria-controls="net-config" tabindex="-1">网卡与 DNS</button>
+            <button type="button" role="tab" id="net-tab-hosts" aria-controls="net-hosts" tabindex="-1">Hosts 管理</button>
+          </div>
+          <div id="net-devices" class="net-stack" role="tabpanel" aria-labelledby="net-tab-devices">
+            <div class="section-card net-card">
+              <div class="net-row">
+                <div class="net-field"><label for="net-interface">发现网卡</label><div id="net-interface-picker"></div></div>
+                <button class="btn btn-primary" id="net-discover" type="button" disabled>发现设备</button>
+              </div>
+              <p class="net-caption" id="net-subnets"></p>
+            </div>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>发现的设备</h2><span id="net-device-status" class="net-muted" role="status"></span></div>
+              <div id="net-device-list"></div><p id="net-device-notes" class="net-caption" hidden></p>
+            </section>
+          </div>
+          <div id="net-diagnostics" class="net-stack" role="tabpanel" aria-labelledby="net-tab-diagnostics" hidden>
+            <form id="net-diag-form" class="section-card net-card">
+              <fieldset id="net-modes" class="segmented-control" aria-label="诊断方式">
+                <label><input type="radio" name="net-mode" value="trace" checked><span>路径查询</span></label>
+                <label><input type="radio" name="net-mode" value="quality"><span>连接质量</span></label>
+              </fieldset>
+              <div class="net-row">
+                <label class="net-field net-grow">诊断目标<input id="net-target" class="input-text" placeholder="域名、IPv4 或 IPv6" required maxlength="254" spellcheck="false"></label>
+                <div class="net-field" id="net-duration-field" hidden><label for="net-duration">采样时长</label><div id="net-duration-picker"></div></div>
+                <button class="btn btn-primary" id="net-start" disabled>开始查询</button><button class="btn" type="button" id="net-stop" hidden>停止</button>
+              </div>
+            </form>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2 id="net-result-title">路径结果</h2><span id="net-diag-status" class="net-muted" role="status"></span></div>
+              <p id="net-diag-detail" class="net-caption"></p>
+              <div id="net-trace-output" class="net-scroll" hidden><table><thead><tr><th>跳数</th><th>节点</th><th>往返延迟</th></tr></thead><tbody id="net-hops"></tbody></table></div>
+              <div id="net-quality-output" hidden>
+                <div class="net-legend"><span class="net-target-key">目标</span><span class="net-gateway-key" id="net-gateway-key">网关</span><span>× 未收到响应</span></div>
+                <canvas id="net-chart" role="img" aria-label="目标和网关往返延迟时间曲线"></canvas>
+                <div class="net-scroll"><table><thead><tr><th>测量对象</th><th>平均延迟</th><th>抖动</th><th>丢包率</th><th>样本</th></tr></thead><tbody id="net-stats"></tbody></table></div>
+              </div>
+            </section>
+          </div>
+          <div id="net-config" class="net-stack" role="tabpanel" aria-labelledby="net-tab-config" hidden>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>网卡概览</h2><button class="quiet" type="button" id="net-refresh">刷新网卡</button></div>
+              <div id="net-adapters"></div><p id="net-system-dns" class="net-caption"></p>
+            </section>
+            <form class="section-card net-card" id="net-dns-editor" hidden>
+              <div class="net-heading"><h2 tabindex="-1" id="net-editor-title">编辑 DNS</h2><button class="quiet" type="button" id="net-editor-close">关闭</button></div>
+              <p id="net-editor-mode" class="net-caption"></p>
+              <label class="net-field" for="net-editor-servers">DNS 服务器（每行一个，按优先顺序）</label>
+              <textarea class="input-text" id="net-editor-servers" rows="3" spellcheck="false" placeholder="IPv4 或 IPv6 地址"></textarea>
+              <div class="net-row">
+                <button class="btn btn-primary" id="net-editor-apply">应用 DNS</button>
+                <button class="btn" type="button" id="net-editor-test">试查首个地址</button>
+                <button class="quiet" type="button" id="net-editor-auto">恢复自动获取</button>
+                <button class="quiet" type="button" id="net-editor-undo" hidden>撤销本次修改</button>
+              </div>
+              <p id="net-editor-status" class="net-caption" role="status" hidden></p>
+            </form>
+            <form class="section-card net-card" id="net-route-form">
+              <h2>出口查询</h2><div class="net-row"><label class="net-field net-grow">目标 IP<input class="input-text" id="net-route-ip" placeholder="IPv4 或 IPv6" spellcheck="false" required></label><button class="btn">查询出口</button></div>
+              <p id="net-route-result" class="net-caption" role="status" hidden></p>
+            </form>
+            <form class="section-card net-card" id="net-dns-form">
+              <div class="net-heading"><h2>DNS 查询</h2><button class="quiet" type="button" id="net-dns-flush">清除 DNS 缓存</button></div>
+              <div class="net-row">
+                <label class="net-field net-grow">域名<input class="input-text" id="net-domain" placeholder="example.com" maxlength="254" spellcheck="false" required></label>
+                <div class="net-field"><label for="net-record">记录类型</label><div id="net-record-picker"></div></div>
+                <label class="net-field net-grow">对比 DNS（可选）<input class="input-text" id="net-server" placeholder="DNS 服务器 IP" spellcheck="false"></label>
+                <button class="btn btn-primary">查询 DNS</button>
+              </div>
+              <p id="net-dns-status" class="net-caption" role="status" hidden></p><div id="net-dns-results" class="net-results"></div>
+            </form>
+          </div>
+          <div id="net-hosts" class="net-stack" role="tabpanel" aria-labelledby="net-tab-hosts" hidden>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>Hosts 规则</h2><button id="hosts-refresh" type="button" class="quiet">重新读取</button></div>
+              <p class="net-caption" id="hosts-path"></p>
+              <p class="net-caption" data-browser-only>可查看和验证工具箱主机的映射。修改请在桌面窗口操作。</p>
+              <label class="net-field hosts-search">搜索规则<input class="input-text" type="search" id="hosts-search" placeholder="域名、IP 或备注" spellcheck="false"></label>
+              <div class="net-heading"><h3>工具箱管理</h3><span class="net-muted" id="hosts-draft" role="status"></span></div>
+              <div id="hosts-managed"></div>
+              <form id="hosts-form" data-desktop-only>
+                <fieldset class="net-row" id="hosts-fields" disabled>
+                  <label class="net-field net-grow">域名<input id="hosts-domain" class="input-text" required placeholder="api.test" maxlength="254" spellcheck="false"></label>
+                  <label class="net-field net-grow">IP 地址<input id="hosts-ip" class="input-text" required placeholder="IPv4 或 IPv6" spellcheck="false"></label>
+                  <label class="net-field net-grow">备注<input id="hosts-note" class="input-text" maxlength="300" placeholder="选填"></label>
+                  <button class="btn" id="hosts-add">加入草稿</button><button class="quiet" type="button" id="hosts-cancel-edit" hidden>取消编辑</button>
+                </fieldset>
+              </form>
+              <div class="net-row hosts-toolbar" data-desktop-only>
+                <button class="btn btn-primary" type="button" id="hosts-preview" disabled>预览更改</button>
+                <button class="quiet" type="button" id="hosts-undo" disabled>撤销上次应用</button>
+                <button class="quiet" type="button" id="hosts-discard" hidden>放弃草稿</button>
+              </div>
+              <section id="hosts-review" aria-labelledby="hosts-review-title" hidden>
+                <h3 id="hosts-review-title">变更预览</h3><pre id="hosts-diff"></pre>
+                <div class="net-row"><button class="btn btn-primary" type="button" id="hosts-apply">应用更改</button><button class="quiet" type="button" id="hosts-cancel-review">取消</button></div>
+              </section>
+              <p class="net-caption" id="hosts-status" role="status"></p>
+            </section>
+            <section class="section-card net-card">
+              <div class="net-heading"><h2>原文件中的映射</h2><span class="net-muted" id="hosts-count"></span></div>
+              <div id="hosts-external"></div>
+              <div class="net-actions"><button class="quiet" type="button" id="hosts-prev" hidden>上一页</button><button class="quiet" type="button" id="hosts-next" hidden>下一页</button></div>
+            </section>
+          </div>
+        </div>
+      </section>
+      <section class="ds-page" id="transfer" data-tool-icon="share" aria-labelledby="transfer-title" hidden>
+        <h1 id="transfer-title" tabindex="-1">局域网互传</h1>
+          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
+        <section class="section-card transfer-card" aria-labelledby="transfer-connect-title">
+          <div class="transfer-head">
+            <h2 id="transfer-connect-title">设备连接</h2>
+            <span id="transfer-status" class="transfer-status" role="status">共享未开启</span>
+          </div>
+          <div id="transfer-setup">
+            <p class="transfer-caption">将两台设备连入同一局域网，开启共享后即可扫码收发文件和文本。</p>
+            <div class="transfer-controls">
+              <label for="transfer-network">本机地址</label>
+              <div id="transfer-network-picker"></div>
+              <button id="transfer-refresh" class="quiet" type="button" disabled>刷新地址</button>
+              <button id="transfer-start" class="btn btn-primary" type="button" disabled>开启共享</button>
+            </div>
+          </div>
+          <div id="transfer-session" hidden>
+            <img id="transfer-qr" alt="在另一台设备上扫描二维码打开传输页面">
+            <div class="transfer-session-info">
+              <strong>扫码连接这台电脑</strong>
+              <p class="transfer-caption">同一局域网内，持有链接的设备可访问本次共享。</p>
+              <input class="input-text" id="transfer-url" readonly aria-label="共享链接">
+              <div class="transfer-controls">
+                <button id="transfer-copy" class="btn" type="button">复制链接</button>
+                <button id="transfer-stop" class="quiet" type="button">关闭共享</button>
+              </div>
+            </div>
+          </div>
         </section>
-        <section class="model-area" aria-labelledby="synthesis-model-title">
-          <h2 id="synthesis-model-title">本地模型</h2>
-          <div class="section-card model-card">
-            <div class="model-row"><span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
-              <div class="model-info"><strong lang="en">Qwen3-TTS 1.7B <span>·</span> CustomVoice</strong>
-                <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div></div>
-              <button id="synthesis-download" class="btn" type="button" disabled>下载模型</button>
-            </div>
-            <progress class="progress-bar" aria-label="语音合成模型下载进度" hidden></progress>
+        <p id="transfer-error" class="message" role="alert" hidden></p>
+        <section id="transfer-text" class="section-card transfer-card" aria-labelledby="transfer-text-title">
+          <div class="transfer-head"><h2 id="transfer-text-title">文本互传</h2>
+            <button id="transfer-clear-texts" class="quiet" type="button" hidden>清空文本记录</button>
           </div>
+          <form>
+            <textarea class="input-text" rows="3" dir="auto" aria-label="发给扫码设备的文本" placeholder="输入或粘贴文字、网址"></textarea>
+            <div class="transfer-controls"><button class="btn" type="submit" disabled>发送给扫码设备</button>
+              <span class="transfer-caption" role="status">开启共享后即可发送。</span>
+            </div>
+          </form>
+          <ul class="transfer-list text-messages" aria-label="最近收发的文本"></ul>
+        </section>
+        <div class="transfer-columns">
+          <section class="section-card transfer-card" aria-labelledby="transfer-send-title">
+            <div class="transfer-head"><h2 id="transfer-send-title">共享文件</h2><span id="transfer-count"></span></div>
+            <div id="transfer-drop" data-file-drop>
+              <span class="icon" data-icon="folder-open" aria-hidden="true"></span>
+              <span>拖入或粘贴要共享的文件或截图</span>
+              <button id="transfer-files" class="btn" type="button" disabled>选择文件</button>
+            </div>
+            <p id="transfer-drop-notice" role="status" class="transfer-caption" hidden></p>
+            <ul id="transfer-shared" class="transfer-list"></ul>
+          </section>
+          <section class="section-card transfer-card" aria-labelledby="transfer-receive-title">
+            <div class="transfer-head"><h2 id="transfer-receive-title">接收文件</h2>
+              <label class="winui-checkbox-option"><input class="winui-checkbox" id="transfer-uploads" type="checkbox" disabled>允许接收文件和文本</label>
+            </div>
+            <div class="transfer-folder">
+              <span class="transfer-caption">保存到</span>
+              <strong id="transfer-folder" dir="auto"></strong>
+              <div class="transfer-controls">
+                <button id="transfer-choose" class="btn" type="button" disabled>更改目录</button>
+                <button data-desktop-only id="transfer-open" class="quiet" type="button" disabled>打开目录</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="section-card transfer-card" aria-labelledby="transfer-history-title">
+          <div class="transfer-head"><h2 id="transfer-history-title">传输记录</h2>
+            <button id="transfer-clear" class="quiet" type="button" disabled>清除已结束记录</button>
+          </div>
+          <p id="transfer-empty" class="transfer-caption">暂无传输记录</p>
+          <ul id="transfer-jobs" class="transfer-list"></ul>
         </section>
       </section>
       <section class="ds-page" id="media" data-tool-icon="video-clip" aria-labelledby="media-title" hidden>
@@ -264,7 +539,7 @@
         <p class="message" role="alert" id="media-error" hidden></p>
       </section>
       <section class="ds-page" id="images" data-tool-icon="image-multiple" aria-labelledby="images-title" hidden>
-        <h1 id="images-title" tabindex="-1">图片批量压缩与转换</h1>
+        <h1 id="images-title" tabindex="-1">图片压缩与转换</h1>
         <section class="section-card media-card" aria-labelledby="images-queue-title">
           <div class="media-line">
             <h2 id="images-queue-title">图片队列 <span class="media-muted" id="images-count"></span></h2>
@@ -408,423 +683,149 @@
           </div>
         </section>
       </section>
-      <section class="ds-page" id="transfer" data-tool-icon="share" aria-labelledby="transfer-title" hidden>
-        <h1 id="transfer-title" tabindex="-1">局域网互传</h1>
-          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
-        <section class="section-card transfer-card" aria-labelledby="transfer-connect-title">
-          <div class="transfer-head">
-            <h2 id="transfer-connect-title">设备连接</h2>
-            <span id="transfer-status" class="transfer-status" role="status">共享未开启</span>
-          </div>
-          <div id="transfer-setup">
-            <p class="transfer-caption">将两台设备连入同一局域网，开启共享后即可扫码收发文件和文本。</p>
-            <div class="transfer-controls">
-              <label for="transfer-network">本机地址</label>
-              <div id="transfer-network-picker"></div>
-              <button id="transfer-refresh" class="quiet" type="button" disabled>刷新地址</button>
-              <button id="transfer-start" class="btn btn-primary" type="button" disabled>开启共享</button>
-            </div>
-          </div>
-          <div id="transfer-session" hidden>
-            <img id="transfer-qr" alt="在另一台设备上扫描二维码打开传输页面">
-            <div class="transfer-session-info">
-              <strong>扫码连接这台电脑</strong>
-              <p class="transfer-caption">同一局域网内，持有链接的设备可访问本次共享。</p>
-              <input class="input-text" id="transfer-url" readonly aria-label="共享链接">
-              <div class="transfer-controls">
-                <button id="transfer-copy" class="btn" type="button">复制链接</button>
-                <button id="transfer-stop" class="quiet" type="button">关闭共享</button>
+      <section class="ds-page" id="translation" data-tool-icon="translate" aria-labelledby="translation-title" hidden>
+        <h1 id="translation-title" tabindex="-1">AI 翻译</h1>
+        <div class="workspace">
+          <section class="pane" aria-labelledby="source-title">
+            <div class="pane-head"><label id="source-title" for="input">原文</label><div id="source-picker"></div></div>
+            <textarea id="input" spellcheck="false" dir="auto" placeholder="输入或粘贴要翻译的文本…" maxlength="6000"></textarea>
+            <div class="pane-foot"><span id="count">0 / 6000</span><button id="clear" type="button" class="quiet" disabled>清空</button></div>
+          </section>
+          <button id="swap" type="button" class="btn swap" aria-label="交换语言和文本" title="请选择具体的原文语言后交换" disabled><span class="icon" data-icon="arrow-swap" aria-hidden="true"></span></button>
+          <section class="pane result" aria-labelledby="target-title">
+            <div class="pane-head"><label id="target-title" for="output">译文</label><div id="target-picker"></div></div>
+            <textarea id="output" readonly dir="auto" placeholder="译文将显示在这里"></textarea>
+            <div class="pane-foot"><span id="translation-status" role="status"></span><button id="copy" type="button" class="quiet" disabled><span class="icon" data-icon="copy" aria-hidden="true"></span> 复制</button></div>
+          </section>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="translate" disabled><span class="icon" data-icon="translate" aria-hidden="true"></span><span id="translate-label">翻译</span></button>
+          <kbd>Ctrl + Enter</kbd>
+        </div>
+        <p id="message" class="message" role="alert" hidden></p>
+        <section class="model-area" aria-labelledby="model-heading">
+          <h2 id="model-heading">本地模型</h2>
+          <div class="section-card model-card">
+            <div class="model-row">
+              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
+              <div class="model-info">
+                <strong lang="en">Hy-MT2-1.8B <span>·</span> Q6_K</strong>
+                <div class="model-caption"><span id="model-dot"></span><span id="model-status" role="status">正在连接桌面应用…</span></div>
               </div>
+              <button id="download" class="btn" type="button" disabled>下载模型</button>
             </div>
+            <progress id="progress" class="progress-bar" aria-label="模型下载进度" hidden></progress>
           </div>
         </section>
-        <p id="transfer-error" class="message" role="alert" hidden></p>
-        <section id="transfer-text" class="section-card transfer-card" aria-labelledby="transfer-text-title">
-          <div class="transfer-head"><h2 id="transfer-text-title">文本互传</h2>
-            <button id="transfer-clear-texts" class="quiet" type="button" hidden>清空文本记录</button>
-          </div>
-          <form>
-            <textarea class="input-text" rows="3" dir="auto" aria-label="发给扫码设备的文本" placeholder="输入或粘贴文字、网址"></textarea>
-            <div class="transfer-controls"><button class="btn" type="submit" disabled>发送给扫码设备</button>
-              <span class="transfer-caption" role="status">开启共享后即可发送。</span>
+      </section>
+      <section class="ds-page" id="speech" data-tool-icon="mic" aria-labelledby="speech-title" hidden>
+        <h1 id="speech-title" tabindex="-1">语音转文字</h1>
+        <div class="section-card speech-input" id="speech-drop" data-file-drop>
+          <div class="speech-source">
+            <h2>音频来源</h2>
+            <p class="import-hint">可拖入音视频文件，或粘贴含视频链接的分享文案。</p>
+            <div class="speech-actions">
+              <button id="speech-file" class="btn btn-primary" type="button" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span> 选择文件转写</button>
+              <button id="speech-link" class="btn" type="button" aria-controls="speech-link-form" aria-expanded="false" disabled><span class="icon" data-icon="link" aria-hidden="true"></span> 粘贴视频链接</button>
+              <button id="speech-mic" class="btn" type="button" disabled><span class="icon" data-icon="mic" aria-hidden="true"></span> <span id="speech-mic-label">开始录音</span></button>
+              <button id="speech-stop" class="btn" type="button" hidden>停止转写</button>
             </div>
+          </div>
+          <div class="speech-language"><label for="speech-lang">语音语言</label><div id="speech-picker"></div></div>
+          <label class="winui-checkbox-option" data-awake-option hidden>
+            <input type="checkbox" class="winui-checkbox" id="speech-awake" disabled>
+            <span class="winui-checkbox-title">转写期间保持主机唤醒</span>
+          </label>
+          <form id="speech-link-form" hidden>
+            <textarea id="speech-link-text" class="input-text" rows="2" aria-label="视频链接或分享文案" placeholder="粘贴视频链接或整段分享文案" required></textarea>
+            <button id="speech-link-start" class="btn btn-primary" type="submit">开始转写</button>
           </form>
-          <ul class="transfer-list text-messages" aria-label="最近收发的文本"></ul>
-        </section>
-        <div class="transfer-columns">
-          <section class="section-card transfer-card" aria-labelledby="transfer-send-title">
-            <div class="transfer-head"><h2 id="transfer-send-title">共享文件</h2><span id="transfer-count"></span></div>
-            <div id="transfer-drop" data-file-drop>
-              <span class="icon" data-icon="folder-open" aria-hidden="true"></span>
-              <span>拖入或粘贴要共享的文件或截图</span>
-              <button id="transfer-files" class="btn" type="button" disabled>选择文件</button>
-            </div>
-            <p id="transfer-drop-notice" role="status" class="transfer-caption" hidden></p>
-            <ul id="transfer-shared" class="transfer-list"></ul>
-          </section>
-          <section class="section-card transfer-card" aria-labelledby="transfer-receive-title">
-            <div class="transfer-head"><h2 id="transfer-receive-title">接收文件</h2>
-              <label class="winui-checkbox-option"><input class="winui-checkbox" id="transfer-uploads" type="checkbox" disabled>允许接收文件和文本</label>
-            </div>
-            <div class="transfer-folder">
-              <span class="transfer-caption">保存到</span>
-              <strong id="transfer-folder" dir="auto"></strong>
-              <div class="transfer-controls">
-                <button id="transfer-choose" class="btn" type="button" disabled>更改目录</button>
-                <button data-desktop-only id="transfer-open" class="quiet" type="button" disabled>打开目录</button>
-              </div>
-            </div>
-          </section>
         </div>
-        <section class="section-card transfer-card" aria-labelledby="transfer-history-title">
-          <div class="transfer-head"><h2 id="transfer-history-title">传输记录</h2>
-            <button id="transfer-clear" class="quiet" type="button" disabled>清除已结束记录</button>
-          </div>
-          <p id="transfer-empty" class="transfer-caption">暂无传输记录</p>
-          <ul id="transfer-jobs" class="transfer-list"></ul>
-        </section>
-      </section>
-      <section class="ds-page" id="network" data-tool-icon="globe" aria-labelledby="network-title" hidden>
-        <header class="net-header">
-          <div><h1 id="network-title" tabindex="-1">网络工具</h1><p class="host-caption" data-browser-only>测试主机 · <span id="net-host" class="host-name"></span></p></div>
-          <button class="quiet" type="button" id="net-monitor">查看网络活动 ›</button>
-        </header>
-        <p id="net-error" class="message" role="alert" hidden></p>
-        <div class="pivot" id="net-pivot">
-          <div role="tablist" aria-label="网络工具">
-            <button type="button" role="tab" id="net-tab-devices" aria-controls="net-devices" aria-selected="true">设备发现</button>
-            <button type="button" role="tab" id="net-tab-diagnostics" aria-controls="net-diagnostics" tabindex="-1">网络诊断</button>
-            <button type="button" role="tab" id="net-tab-config" aria-controls="net-config" tabindex="-1">网卡与 DNS</button>
-            <button type="button" role="tab" id="net-tab-hosts" aria-controls="net-hosts" tabindex="-1">Hosts 管理</button>
-          </div>
-          <div id="net-devices" class="net-stack" role="tabpanel" aria-labelledby="net-tab-devices">
-            <div class="section-card net-card">
-              <div class="net-row">
-                <div class="net-field"><label for="net-interface">发现网卡</label><div id="net-interface-picker"></div></div>
-                <button class="btn btn-primary" id="net-discover" type="button" disabled>发现设备</button>
-              </div>
-              <p class="net-caption" id="net-subnets"></p>
-            </div>
-            <section class="section-card net-card">
-              <div class="net-heading"><h2>发现的设备</h2><span id="net-device-status" class="net-muted" role="status"></span></div>
-              <div id="net-device-list"></div><p id="net-device-notes" class="net-caption" hidden></p>
-            </section>
-          </div>
-          <div id="net-diagnostics" class="net-stack" role="tabpanel" aria-labelledby="net-tab-diagnostics" hidden>
-            <form id="net-diag-form" class="section-card net-card">
-              <fieldset id="net-modes" class="segmented-control" aria-label="诊断方式">
-                <label><input type="radio" name="net-mode" value="trace" checked><span>路径查询</span></label>
-                <label><input type="radio" name="net-mode" value="quality"><span>连接质量</span></label>
-              </fieldset>
-              <div class="net-row">
-                <label class="net-field net-grow">诊断目标<input id="net-target" class="input-text" placeholder="域名、IPv4 或 IPv6" required maxlength="254" spellcheck="false"></label>
-                <div class="net-field" id="net-duration-field" hidden><label for="net-duration">采样时长</label><div id="net-duration-picker"></div></div>
-                <button class="btn btn-primary" id="net-start" disabled>开始查询</button><button class="btn" type="button" id="net-stop" hidden>停止</button>
-              </div>
-            </form>
-            <section class="section-card net-card">
-              <div class="net-heading"><h2 id="net-result-title">路径结果</h2><span id="net-diag-status" class="net-muted" role="status"></span></div>
-              <p id="net-diag-detail" class="net-caption"></p>
-              <div id="net-trace-output" class="net-scroll" hidden><table><thead><tr><th>跳数</th><th>节点</th><th>往返延迟</th></tr></thead><tbody id="net-hops"></tbody></table></div>
-              <div id="net-quality-output" hidden>
-                <div class="net-legend"><span class="net-target-key">目标</span><span class="net-gateway-key" id="net-gateway-key">网关</span><span>× 未收到响应</span></div>
-                <canvas id="net-chart" role="img" aria-label="目标和网关往返延迟时间曲线"></canvas>
-                <div class="net-scroll"><table><thead><tr><th>测量对象</th><th>平均延迟</th><th>抖动</th><th>丢包率</th><th>样本</th></tr></thead><tbody id="net-stats"></tbody></table></div>
-              </div>
-            </section>
-          </div>
-          <div id="net-config" class="net-stack" role="tabpanel" aria-labelledby="net-tab-config" hidden>
-            <section class="section-card net-card">
-              <div class="net-heading"><h2>网卡概览</h2><button class="quiet" type="button" id="net-refresh">刷新网卡</button></div>
-              <div id="net-adapters"></div><p id="net-system-dns" class="net-caption"></p>
-            </section>
-            <form class="section-card net-card" id="net-dns-editor" hidden>
-              <div class="net-heading"><h2 tabindex="-1" id="net-editor-title">编辑 DNS</h2><button class="quiet" type="button" id="net-editor-close">关闭</button></div>
-              <p id="net-editor-mode" class="net-caption"></p>
-              <label class="net-field" for="net-editor-servers">DNS 服务器（每行一个，按优先顺序）</label>
-              <textarea class="input-text" id="net-editor-servers" rows="3" spellcheck="false" placeholder="IPv4 或 IPv6 地址"></textarea>
-              <div class="net-row">
-                <button class="btn btn-primary" id="net-editor-apply">应用 DNS</button>
-                <button class="btn" type="button" id="net-editor-test">试查首个地址</button>
-                <button class="quiet" type="button" id="net-editor-auto">恢复自动获取</button>
-                <button class="quiet" type="button" id="net-editor-undo" hidden>撤销本次修改</button>
-              </div>
-              <p id="net-editor-status" class="net-caption" role="status" hidden></p>
-            </form>
-            <form class="section-card net-card" id="net-route-form">
-              <h2>出口查询</h2><div class="net-row"><label class="net-field net-grow">目标 IP<input class="input-text" id="net-route-ip" placeholder="IPv4 或 IPv6" spellcheck="false" required></label><button class="btn">查询出口</button></div>
-              <p id="net-route-result" class="net-caption" role="status" hidden></p>
-            </form>
-            <form class="section-card net-card" id="net-dns-form">
-              <div class="net-heading"><h2>DNS 查询</h2><button class="quiet" type="button" id="net-dns-flush">清除 DNS 缓存</button></div>
-              <div class="net-row">
-                <label class="net-field net-grow">域名<input class="input-text" id="net-domain" placeholder="example.com" maxlength="254" spellcheck="false" required></label>
-                <div class="net-field"><label for="net-record">记录类型</label><div id="net-record-picker"></div></div>
-                <label class="net-field net-grow">对比 DNS（可选）<input class="input-text" id="net-server" placeholder="DNS 服务器 IP" spellcheck="false"></label>
-                <button class="btn btn-primary">查询 DNS</button>
-              </div>
-              <p id="net-dns-status" class="net-caption" role="status" hidden></p><div id="net-dns-results" class="net-results"></div>
-            </form>
-          </div>
-          <div id="net-hosts" class="net-stack" role="tabpanel" aria-labelledby="net-tab-hosts" hidden>
-            <section class="section-card net-card">
-              <div class="net-heading"><h2>Hosts 规则</h2><button id="hosts-refresh" type="button" class="quiet">重新读取</button></div>
-              <p class="net-caption" id="hosts-path"></p>
-              <p class="net-caption" data-browser-only>可查看和验证工具箱主机的映射。修改请在桌面窗口操作。</p>
-              <label class="net-field hosts-search">搜索规则<input class="input-text" type="search" id="hosts-search" placeholder="域名、IP 或备注" spellcheck="false"></label>
-              <div class="net-heading"><h3>工具箱管理</h3><span class="net-muted" id="hosts-draft" role="status"></span></div>
-              <div id="hosts-managed"></div>
-              <form id="hosts-form" data-desktop-only>
-                <fieldset class="net-row" id="hosts-fields" disabled>
-                  <label class="net-field net-grow">域名<input id="hosts-domain" class="input-text" required placeholder="api.test" maxlength="254" spellcheck="false"></label>
-                  <label class="net-field net-grow">IP 地址<input id="hosts-ip" class="input-text" required placeholder="IPv4 或 IPv6" spellcheck="false"></label>
-                  <label class="net-field net-grow">备注<input id="hosts-note" class="input-text" maxlength="300" placeholder="选填"></label>
-                  <button class="btn" id="hosts-add">加入草稿</button><button class="quiet" type="button" id="hosts-cancel-edit" hidden>取消编辑</button>
-                </fieldset>
-              </form>
-              <div class="net-row hosts-toolbar" data-desktop-only>
-                <button class="btn btn-primary" type="button" id="hosts-preview" disabled>预览更改</button>
-                <button class="quiet" type="button" id="hosts-undo" disabled>撤销上次应用</button>
-                <button class="quiet" type="button" id="hosts-discard" hidden>放弃草稿</button>
-              </div>
-              <section id="hosts-review" aria-labelledby="hosts-review-title" hidden>
-                <h3 id="hosts-review-title">变更预览</h3><pre id="hosts-diff"></pre>
-                <div class="net-row"><button class="btn btn-primary" type="button" id="hosts-apply">应用更改</button><button class="quiet" type="button" id="hosts-cancel-review">取消</button></div>
-              </section>
-              <p class="net-caption" id="hosts-status" role="status"></p>
-            </section>
-            <section class="section-card net-card">
-              <div class="net-heading"><h2>原文件中的映射</h2><span class="net-muted" id="hosts-count"></span></div>
-              <div id="hosts-external"></div>
-              <div class="net-actions"><button class="quiet" type="button" id="hosts-prev" hidden>上一页</button><button class="quiet" type="button" id="hosts-next" hidden>下一页</button></div>
-            </section>
-          </div>
+        <div id="speech-saved-recording" class="browser-actions" hidden>
+          <span>录音已保留在此页面</span>
+          <a id="speech-save-recording" download>下载录音</a>
+          <button id="speech-discard-recording" type="button" class="quiet">丢弃录音</button>
         </div>
-      </section>
-      <section class="ds-page" id="monitor" data-tool-icon="desktop-pulse" aria-labelledby="monitor-title" hidden>
-        <header class="monitor-header">
-          <div>
-            <h1 id="monitor-title" tabindex="-1">系统资源监控</h1>
-          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
-            <p id="monitor-host" class="monitor-meta">正在读取本机信息…</p>
+        <p class="setting-desc" id="speech-mic-note" hidden>在此设备录音需要 HTTPS 或本机 localhost，也可选择音频文件。</p>
+        <p id="speech-error" class="message" role="alert" hidden></p>
+        <section class="section-card speech-result" aria-labelledby="speech-result-title">
+          <div class="speech-result-head">
+            <h2 id="speech-result-title">转写结果</h2>
+            <span id="speech-name" class="speech-name" dir="auto"></span>
           </div>
-          <div class="monitor-controls">
-            <button class="quiet" id="file-owner-open" type="button" aria-controls="file-owner-panel" aria-expanded="false" disabled>查文件占用 ›</button>
-            <span class="monitor-state" id="monitor-state" role="status">等待读数</span>
-            <button class="btn" id="monitor-pause" type="button" disabled>
-              <span class="icon" data-icon="pause" aria-hidden="true"></span><span>暂停</span>
-            </button>
+          <div id="speech-scroll" class="speech-scroll" tabindex="0" aria-label="带时间戳的转写分段">
+            <p id="speech-placeholder">转写结果将在这里显示。</p>
+            <ol id="speech-segments" class="speech-segments"></ol>
           </div>
-        </header>
-        <div id="monitor-metrics" class="monitor-metrics"></div>
-        <section class="monitor-panel process-panel" id="file-owner-panel" aria-labelledby="file-owner-title" hidden>
-          <div class="monitor-panel-head">
-            <h2 id="file-owner-title">文件占用查询</h2>
-            <button class="quiet" id="file-owner-close" type="button">收起</button>
-          </div>
-          <form id="file-owner-form">
-            <button class="btn" id="file-owner-pick" type="button" data-desktop-only data-file-drop>选择或拖入文件</button>
-            <input class="input-text" id="file-owner-path" aria-label="工具箱主机上的文件绝对路径" placeholder="输入文件绝对路径" spellcheck="false" autocomplete="off">
-            <button class="btn" id="file-owner-query" type="submit" disabled>查询</button>
-          </form>
-          <p class="monitor-meta" id="file-owner-status" role="status"></p>
-          <div class="process-table-wrap" id="file-owner-table" hidden>
-            <table aria-labelledby="file-owner-title">
-              <thead><tr><th scope="col">进程名</th><th scope="col">PID</th></tr></thead>
-              <tbody id="file-owner-rows"></tbody>
-            </table>
+          <div class="pane-foot speech-footer">
+            <span id="speech-status" role="status"></span>
+            <div class="speech-actions">
+              <button id="speech-copy" class="quiet" type="button" disabled>复制全文</button>
+              <button id="speech-txt" class="quiet" type="button" disabled>导出 TXT</button>
+              <button id="speech-srt" class="quiet" type="button" disabled>导出 SRT</button>
+            </div>
           </div>
         </section>
-        <section class="monitor-panel process-panel" id="process-panel" aria-labelledby="process-title" hidden>
-          <div class="monitor-panel-head">
-            <h2 id="process-title">进程排行</h2>
-            <button id="process-close" class="quiet" type="button">收起</button>
-          </div>
-          <input id="process-search" class="input-text" type="search" placeholder="搜索进程名或 PID" aria-label="搜索进程名或 PID">
-          <div class="process-table-wrap">
-            <table aria-labelledby="process-title">
-              <thead><tr>
-                <th scope="col">进程名</th><th scope="col">PID</th>
-                <th scope="col"><button type="button" data-sort="cpu" title="按整机 CPU 占比排行">CPU</button></th>
-                <th scope="col"><button type="button" data-sort="memory" title="按常驻内存排行">内存</button></th>
-                <th scope="col">操作</th>
-              </tr></thead>
-              <tbody id="process-rows"></tbody>
-            </table>
-          </div>
-          <p class="monitor-meta" id="process-empty"></p>
-          <div class="process-footer">
-            <span class="monitor-meta" id="process-count"></span>
-            <div id="process-pages" hidden>
-              <button id="process-prev" class="quiet" type="button">上一页</button>
-              <button id="process-next" class="quiet" type="button">下一页</button>
+        <section class="model-area" aria-labelledby="speech-model-heading">
+          <h2 id="speech-model-heading">本地模型与组件</h2>
+          <div class="section-card model-card">
+            <div class="model-row">
+              <span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
+              <div class="model-info">
+                <strong lang="en">Whisper small <span>·</span> Q5_1</strong>
+                <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div>
+              </div>
+              <button id="speech-download" class="btn" type="button" disabled>下载模型</button>
             </div>
+            <progress class="progress-bar" aria-label="语音模型下载进度" hidden></progress>
           </div>
-          <p id="process-feedback" role="status"></p>
-        </section>
-        <dialog class="ds-dialog" id="process-dialog" aria-labelledby="process-dialog-title" aria-describedby="process-dialog-message">
-          <h3 class="ds-dialog-title" id="process-dialog-title">结束进程？</h3>
-          <div class="ds-dialog-message" id="process-dialog-message"></div>
-          <div class="ds-dialog-actions">
-            <button type="button" class="btn" id="process-cancel" autofocus>取消</button>
-            <button type="button" class="btn btn-danger" id="process-confirm">结束进程</button>
+          <div id="speech-engine" class="section-card model-card" hidden>
+            <div class="model-row">
+              <span class="model-icon icon" data-icon="video-clip" aria-hidden="true"></span>
+              <div class="model-info"><strong>FFmpeg 音频解码</strong>
+                <div class="model-caption"><span></span><span role="status"></span></div>
+              </div>
+              <button type="button" id="speech-engine-download" class="btn" disabled>下载 FFmpeg</button>
+            </div>
+            <progress class="progress-bar" aria-label="FFmpeg 下载进度" hidden></progress>
           </div>
-        </dialog>
-        <div class="monitor-middle">
-          <section class="monitor-trend" aria-labelledby="monitor-trend-title">
-            <div class="monitor-panel-head">
-              <h2 id="monitor-trend-title">使用率趋势</h2>
-              <div class="monitor-legend"><span>CPU</span><span>内存</span></div>
-            </div>
-            <div class="monitor-plot">
-              <div class="monitor-y" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
-              <canvas id="monitor-chart" role="img" aria-label="最近 60 秒的 CPU 和内存使用率曲线"></canvas>
-              <div class="monitor-x" aria-hidden="true"><span id="monitor-start">10 秒前</span><span id="monitor-mid">5 秒前</span><span>采样时刻</span></div>
-            </div>
-            <dl class="monitor-trend-foot">
-              <div><dt>进程数</dt><dd id="monitor-processes">—</dd></div>
-              <div><dt>运行时间</dt><dd id="monitor-uptime">—</dd></div>
-              <div><dt>负载 · 1 / 5 / 15 分钟</dt><dd id="monitor-load">—</dd></div>
-            </dl>
-          </section>
-          <section class="monitor-panel monitor-network" aria-labelledby="monitor-network-title">
-            <div class="monitor-panel-head">
-              <h2 id="monitor-network-title">网络活动</h2>
-              <button class="quiet" id="port-open" type="button" aria-controls="port-panel" aria-expanded="false" disabled>查端口 ›</button>
-            </div>
-            <div class="monitor-rate"><i aria-hidden="true">↓</i><span>接收</span>
-              <div><strong id="monitor-recv">—</strong><small id="monitor-recv-total"></small></div>
-            </div>
-            <div class="monitor-rate"><i aria-hidden="true">↑</i><span>发送</span>
-              <div><strong id="monitor-sent">—</strong><small id="monitor-sent-total"></small></div>
-            </div>
-            <dl class="monitor-connections">
-              <div><dt>TCP / IPv4</dt><dd id="monitor-tcp4">—</dd></div>
-              <div><dt>TCP / IPv6</dt><dd id="monitor-tcp6">—</dd></div>
-            </dl>
-          </section>
-        </div>
-        <section class="monitor-panel process-panel" id="port-panel" aria-labelledby="port-title" hidden>
-          <div class="monitor-panel-head">
-            <h2 id="port-title">本机端口占用</h2>
-            <div class="monitor-controls">
-              <button class="btn" id="port-refresh" type="button">刷新</button>
-              <button class="quiet" id="port-close" type="button">收起</button>
-            </div>
-          </div>
-          <input class="input-text" id="port-search" type="search" inputmode="numeric" placeholder="输入本地端口号" aria-label="按本地端口号精确查询">
-          <p class="monitor-meta" id="port-status" role="status"></p>
-          <div class="process-table-wrap" id="port-table" hidden>
-            <table aria-labelledby="port-title">
-              <thead><tr><th scope="col">端口</th><th scope="col">协议</th><th scope="col">本地地址</th><th scope="col">状态</th><th scope="col">进程名</th><th scope="col">PID</th><th scope="col">操作</th></tr></thead>
-              <tbody id="port-rows"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="monitor-panel monitor-details" aria-labelledby="monitor-details-title">
-          <div class="monitor-panel-head">
-            <h2 id="monitor-details-title">指标明细</h2>
-            <span class="monitor-meta">采样时间 <time id="monitor-time">—</time></span>
-          </div>
-          <div class="monitor-tabs" role="radiogroup" aria-label="指标类别">
-            <label><input type="radio" name="monitor-view" value="system" checked><span>系统</span></label>
-            <label><input type="radio" name="monitor-view" value="memory"><span>内存</span></label>
-            <label><input type="radio" name="monitor-view" value="disk"><span>磁盘</span></label>
-            <label><input type="radio" name="monitor-view" value="network"><span>网络</span></label>
-            <label><input type="radio" name="monitor-view" value="raw"><span>原始 JSON</span></label>
-          </div>
-          <div id="monitor-fields"></div>
         </section>
       </section>
-      <section class="ds-page" id="awake" data-tool-icon="drink-coffee" aria-labelledby="awake-title" hidden>
-        <h1 id="awake-title" tabindex="-1">保持唤醒</h1>
-        <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
-        <div class="section-card awake-summary" role="status">
-          <span class="model-icon icon" data-icon="drink-coffee" aria-hidden="true"></span>
-          <div><strong id="awake-state">正在读取主机状态…</strong>
-            <div class="setting-desc" id="awake-detail"></div></div>
-        </div>
-        <form id="awake-form">
-          <fieldset class="section-card" id="awake-settings" aria-label="唤醒设置" disabled>
-            <div class="setting-row">
-              <span class="setting-info setting-label" id="awake-mode-label">保持时长</span>
-              <div class="segmented-control" role="radiogroup" aria-labelledby="awake-mode-label">
-                <label><input type="radio" name="awake-mode" value="timed" checked><span>定时</span></label>
-                <label><input type="radio" name="awake-mode" value="manual"><span>直到手动关闭</span></label>
-              </div>
+      <section class="ds-page" id="synthesis" data-tool-icon="speaker-2" aria-labelledby="synthesis-title" hidden>
+        <h1 id="synthesis-title" tabindex="-1">语音合成</h1>
+        <div class="section-card synthesis-editor">
+          <label for="synthesis-text">文本内容</label>
+          <textarea class="input-text" id="synthesis-text" dir="auto" placeholder="输入或粘贴要合成语音的文本…"></textarea>
+          <div class="synthesis-options">
+            <div><label for="synthesis-voice">音色</label><div id="synthesis-voice-picker"></div></div>
+            <div><label for="synthesis-language">文本语言</label><div id="synthesis-language-picker"></div></div>
+            <div class="synthesis-instruction"><label for="synthesis-instruction">语气说明（可选）</label>
+              <input class="input-text" id="synthesis-instruction" type="text" placeholder="例如：语速舒缓，像在讲故事">
             </div>
-            <div class="setting-row" id="awake-time-row">
-              <label class="setting-info setting-label" for="awake-minutes">时长（分钟）</label>
-              <span class="number-stepper"><input type="number" id="awake-minutes" value="60" min="1" step="1" required></span>
-            </div>
-            <label class="setting-row" for="awake-display">
-              <span class="setting-info"><span class="setting-label">屏幕保持常亮</span>
-                <span class="setting-desc" id="awake-display-note">关闭时，屏幕可按系统设置熄灭。</span></span>
-              <input class="winui-checkbox" type="checkbox" id="awake-display" aria-describedby="awake-display-note">
-            </label>
-          </fieldset>
-          <div class="actions">
-            <button class="btn btn-primary" type="submit" id="awake-start" disabled>开始保持唤醒</button>
-            <button class="btn" type="button" id="awake-stop" hidden>结束手动唤醒</button>
-          </div>
-        </form>
-        <p class="message" role="alert" id="awake-error" hidden></p>
-      </section>
-      <section class="ds-page" id="storage" data-tool-icon="hard-drive" aria-labelledby="storage-title" hidden>
-        <header class="storage-head">
-          <h1 id="storage-title" tabindex="-1">磁盘空间分析器</h1>
-          <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
-          <div id="storage-actions" hidden>
-            <button class="btn" type="button" id="storage-stop" hidden>停止扫描</button>
-            <button class="btn" type="button" id="storage-again">重新扫描</button>
-            <button class="btn" type="button" id="storage-change" aria-controls="storage-sources">更换位置</button>
-          </div>
-        </header>
-        <div class="storage-box storage-sources" id="storage-sources">
-          <h2>扫描位置</h2>
-          <div class="storage-source-grid">
-            <button type="button" data-source="folder" disabled><span class="icon" data-icon="folder-open" aria-hidden="true"></span>
-              <strong>选择文件夹</strong><small>浏览本机或外接磁盘</small></button>
-            <button type="button" data-source="downloads" disabled><span class="storage-arrow" aria-hidden="true">↓</span>
-              <strong>下载文件夹</strong><small>检查下载文件的占用</small></button>
-            <button type="button" data-source="system" disabled><span class="icon" data-icon="hard-drive" aria-hidden="true"></span>
-              <strong>系统盘</strong><small>扫描系统数据所在卷</small></button>
           </div>
         </div>
-        <p class="message" id="storage-error" role="alert" hidden></p>
-        <div id="storage-result" hidden>
-          <section class="storage-summary" aria-label="扫描概况">
-            <div class="storage-summary-head"><strong id="storage-root" dir="auto"></strong><span id="storage-state" role="status"></span></div>
-            <dl>
-              <div><dt>文件占用合计</dt><dd id="storage-bytes">—</dd></div>
-              <div><dt>文件</dt><dd id="storage-files">—</dd></div>
-              <div><dt>文件夹</dt><dd id="storage-folders">—</dd></div>
-              <div><dt>已跳过</dt><dd id="storage-skipped">—</dd></div>
-            </dl>
-            <div class="storage-reference"><span id="storage-logical"></span><span id="storage-volume"></span></div>
-          </section>
-          <nav class="storage-trail" id="storage-trail" aria-label="目录路径"></nav>
-          <div class="storage-toolbar">
-            <div id="storage-modes" class="segmented-control" role="radiogroup" aria-label="浏览方式">
-              <label><input type="radio" name="storage-mode" value="directory" checked><span>当前目录</span></label>
-              <label><input type="radio" name="storage-mode" value="files"><span>递归找大文件</span></label>
-            </div>
-            <div id="storage-filter" hidden></div>
-          </div>
-          <div class="storage-grid">
-            <section class="storage-box storage-chart"><header><h2>空间分布</h2><span id="storage-scope"></span></header>
-              <div id="storage-map" aria-label="按文件占用空间绘制的矩形树图"></div>
-            </section>
-            <section class="storage-box storage-list"><header><h2>按磁盘占用排序</h2><span id="storage-count"></span></header>
-              <ol id="storage-rows"></ol>
-              <div id="storage-pagination" hidden><button type="button" class="quiet" id="storage-prev">上一页</button>
-                <span id="storage-page"></span><button type="button" class="quiet" id="storage-next">下一页</button></div>
-            </section>
-          </div>
-          <div class="storage-location"><span id="storage-selected" dir="auto"></span>
-            <button type="button" class="btn" id="storage-reveal">在文件管理器中定位</button></div>
-          <p class="storage-note">按文件已分配的磁盘空间统计，硬链接只计一次。克隆文件共享的磁盘块可能重复计入。</p>
+        <div class="actions">
+          <button id="synthesis-run" class="btn btn-primary" type="button" disabled>合成语音</button>
+          <button id="synthesis-stop" class="btn" type="button" hidden>停止合成</button>
+          <span class="speech-name" id="synthesis-status" role="status"></span>
         </div>
+        <p id="synthesis-error" class="message" role="alert" hidden></p>
+        <section class="section-card speech-result" id="synthesis-result" aria-labelledby="synthesis-result-title" hidden>
+          <div class="speech-result-head"><h2 id="synthesis-result-title">合成结果</h2>
+            <button id="synthesis-export" class="quiet" type="button">导出 WAV</button></div>
+          <audio id="synthesis-player" controls preload="metadata" aria-label="试听合成语音"></audio>
+        </section>
+        <section class="model-area" aria-labelledby="synthesis-model-title">
+          <h2 id="synthesis-model-title">本地模型</h2>
+          <div class="section-card model-card">
+            <div class="model-row"><span class="model-icon icon" data-icon="brain-circuit" aria-hidden="true"></span>
+              <div class="model-info"><strong lang="en">Qwen3-TTS 1.7B <span>·</span> CustomVoice</strong>
+                <div class="model-caption"><span></span><span role="status">正在连接桌面应用…</span></div></div>
+              <button id="synthesis-download" class="btn" type="button" disabled>下载模型</button>
+            </div>
+            <progress class="progress-bar" aria-label="语音合成模型下载进度" hidden></progress>
+          </div>
+        </section>
       </section>
       <section class="ds-page" id="settings" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title" tabindex="-1">设置</h1>
@@ -838,6 +839,46 @@
             </div>
           </div>
         </div>
+        <p class="message" role="alert" id="theme-error" hidden></p>
+        <section id="components" class="section-card" aria-labelledby="components-heading">
+          <header><h2 id="components-heading">模型与组件</h2><span class="setting-desc" id="components-total">正在读取占用…</span></header>
+          <ul id="component-list"></ul>
+          <template id="component-row">
+            <li>
+              <span class="model-icon icon" aria-hidden="true"></span>
+              <div class="component-info">
+                <div class="component-name"><strong></strong><span class="setting-desc component-tools"></span></div>
+                <div class="setting-desc component-status"></div>
+                <progress class="progress-bar" hidden></progress>
+              </div>
+              <div class="component-actions">
+                <button class="quiet component-details" type="button" aria-expanded="false">文件详情</button>
+                <button class="btn component-download" type="button">下载</button>
+                <button class="quiet component-remove" type="button">移除</button>
+              </div>
+              <div class="component-files" hidden>
+                <div class="component-location"><strong>主机保存目录</strong>
+                  <button type="button" class="quiet component-copy-path">复制路径</button>
+                  <button type="button" class="btn component-open" data-desktop-only>打开文件位置</button>
+                </div>
+                <code class="component-path" dir="auto"></code>
+                <h3>下载地址</h3>
+                <ul class="component-sources"></ul>
+                <p class="setting-desc component-manual">按所列文件名放入保存目录后，点击下载按钮即可校验本地文件。</p>
+                <span class="component-feedback setting-desc" role="status"></span>
+              </div>
+            </li>
+          </template>
+          <p class="message" role="alert" id="components-error" hidden></p>
+        </section>
+        <dialog class="ds-dialog" id="component-dialog" aria-labelledby="component-title" aria-describedby="component-impact">
+          <h3 class="ds-dialog-title" id="component-title"></h3>
+          <p class="ds-dialog-message" id="component-impact"></p>
+          <form method="dialog" class="ds-dialog-actions">
+            <button class="btn" type="submit" value="cancel" autofocus>取消</button>
+            <button class="btn btn-primary" type="submit" value="remove">移除</button>
+          </form>
+        </dialog>
         <section class="section-card" id="browser-access" data-desktop-only>
           <h2>浏览器访问</h2>
           <div class="browser-actions"><button type="button" class="btn" id="browser-open">在浏览器中打开</button></div>
@@ -852,7 +893,6 @@
           <div class="setting-desc">配对设备可操作同一个工具箱，查看主机任务、结果和磁盘。</div>
           <p class="message" role="alert" id="browser-error" hidden></p>
         </section>
-        <p class="message" role="alert" id="theme-error" hidden></p>
       </section>
       <section class="ds-page" id="about" aria-labelledby="about-title" hidden>
         <h1 id="about-title" tabindex="-1">关于</h1>

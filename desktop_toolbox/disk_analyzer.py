@@ -2,7 +2,6 @@
 import os
 import sqlite3
 import stat
-import subprocess
 import sys
 import threading
 import time
@@ -14,7 +13,7 @@ from tempfile import TemporaryDirectory
 import psutil
 
 from .disk_allocation import allocated_bytes
-from .process_env import external_environment
+from .file_manager import show_in_file_manager
 
 
 EXTENSIONS = {
@@ -292,12 +291,7 @@ class DiskAnalyzer:
             path = self._root.joinpath(*(name for _, name in self._trail(item)[1:]))
         if not path.exists():
             raise ValueError("该项目已移动或删除，请重新扫描。")
-        if sys.platform == "darwin":
-            subprocess.run(["/usr/bin/open", "-R", str(path)], check=True)
-        elif os.name == "nt":
-            subprocess.Popen(f'explorer.exe /select,"{path}"', executable=Path(os.environ["SystemRoot"]) / "explorer.exe")
-        else:
-            subprocess.Popen(["xdg-open", str(path.parent)], env=external_environment())
+        show_in_file_manager(path)
 
     def _dispose(self):
         if self._db:

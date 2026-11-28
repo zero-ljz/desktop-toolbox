@@ -14,6 +14,7 @@ class ModelFile:
     size: int
     sha256: str
     url: str
+    platform: str = "any"
 
 
 TRANSLATION = ModelFile(

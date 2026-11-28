@@ -22,6 +22,7 @@ METHODS = {
     "hosts": ("snapshot", "search", "verify"),
     "network": ("configuration", "discover", "route", "dns", "dns_profile", "change_dns", "flush_dns", "start", "status", "stop"),
     "awake": ("configuration", "status", "start", "stop"),
+    "components": ("status", "details", "download", "pause", "remove"),
     "speech": (*MODEL, "import_link", "download_engine", "pause_download"),
     "synthesis": (*MODEL, "synthesize"),
     "ocr": MODEL,

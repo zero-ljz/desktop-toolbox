@@ -49,10 +49,13 @@ class _Program(ModelTask):
         url = f"{BASE}/{name}-{target}"
         filename = name + (".exe" if os.name == "nt" else "")
         self.path = directory / filename
-        self.archive = model.ModelFile(filename + ".gz", size, digest, url + ".gz")
+        self.archive = model.ModelFile(filename + ".gz", size, digest, url + ".gz", platform=target)
         self._part = directory / (self.archive.filename + ".part")
-        self._exe = model.ModelFile(filename, exe_size, exe_digest, url)
+        self._exe = model.ModelFile(filename, exe_size, exe_digest, url, platform=target)
         super().__init__(directory, self._exe)
+
+    def _cache_entries(self):
+        yield self.path, self._part, self._directory / "install.lock"
 
     def _received_sizes(self):
         try:
@@ -119,8 +122,8 @@ class FFmpegRuntime:
     def __init__(self, directory):
         target = f"{sys.platform}-{platform.machine().lower()}".replace("win32-amd64", "win32-x64")
         target = target.replace("linux-x86_64", "linux-x64").replace("linux-aarch64", "linux-arm64")
-        cache = directory / RELEASE / target
-        self._programs = {asset[0]: _Program(cache, target, *asset) for asset in ASSETS.get(target, [])}
+        self._directory = directory / RELEASE / target
+        self._programs = {asset[0]: _Program(self._directory, target, *asset) for asset in ASSETS.get(target, [])}
 
     def _required(self, name):
         return [self._programs[name]] if name in self._programs else list(self._programs.values())

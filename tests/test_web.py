@@ -63,9 +63,11 @@ class BrowserTests(unittest.TestCase):
         self.pair()
         self.assertIn(b"data-browser", self.request("GET", "/app/")[2])
         self.assertEqual(self.rpc("get_theme")["result"], self.api.get_theme())
+        self.assertEqual(self.rpc("components.details", "speech")["result"], self.api.components.details("speech"))
         self.rpc("set_theme", "dark")
         self.assertEqual(self.api.get_theme(), "dark")
-        for method in ("browser.share", "_close", "ocr.import_files", "speech.record", "speech.export", "transfer.open_folder"):
+        for method in ("browser.share", "_close", "ocr.import_files", "speech.record", "speech.export",
+                       "transfer.open_folder", "components.open_location"):
             self.assertEqual(self.rpc(method)["error"]["code"], -32601)
         self.assertEqual(self.rpc("translate")["error"]["code"], -32602)
         self.assertEqual(self.request("POST", "/app/api/rpc", b'{"jsonrpc":"2.0","method":"get_theme"}')[0], 204)

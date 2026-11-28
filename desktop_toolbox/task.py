@@ -31,6 +31,13 @@ class ModelTask:
                     sizes.append(0)
         return sizes
 
+    def _cache_entries(self):
+        for path, _ in self._files:
+            yield path, path.with_name(path.name + ".part"), path.with_name(path.name + ".lock")
+
+    def _unload_model(self):
+        """Release any cached inference engine before deleting its backing files."""
+
     def status(self):
         with self._lock:
             return self._state.copy()
@@ -71,9 +78,10 @@ class ModelTask:
         self._update(stage="idle", ready=True, received=self._size)
 
     def download(self):
-        if self.status()["ready"]:
-            return self.status()
-        return self._start("connecting", self._download)
+        with self._lock:
+            if self._state["ready"]:
+                return self.status()
+            return self._start("connecting", self._download)
 
     def _download(self):
         sizes = self._received_sizes()

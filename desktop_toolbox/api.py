@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import appearance, file_owners, model, monitor, ports
 from .awake import AwakeTool
+from .components import Components
 from .disk_analyzer import DiskAnalyzer
 from .file_import import clipboard_files, single_file
 from .hosts import HostsTool
@@ -52,6 +53,12 @@ class ToolboxAPI(ModelTask):
         self._theme_file = directory.parent / "theme.txt"
         self._on_theme_change = on_theme_change
         self._translator = Translator()
+        self.components = Components(self, engine)
+
+    def _unload_model(self):
+        if self._translator.model is not None:
+            self._translator.model.close()
+            self._translator.model = None
 
     def configuration(self):
         return {"languages": list(LANGUAGES.items()), "size": self._size, "maxChars": MAX_CHARS}
@@ -94,9 +101,6 @@ class ToolboxAPI(ModelTask):
             raise ValueError("请选择支持的语言。")
         if source == target:
             raise ValueError("请选择两种不同的语言。")
-        if not self.status()["ready"]:
-            raise ValueError("请先下载并校验翻译模型。")
-
         def run():
             begin = time.monotonic()
             result = self._translator.run(
@@ -104,7 +108,10 @@ class ToolboxAPI(ModelTask):
             )
             self._update(stage="done", output=result, elapsed=round(time.monotonic() - begin, 1))
 
-        return self._start("loading", run, output="", elapsed=0)
+        with self._lock:
+            if not self._state["ready"]:
+                raise ValueError("请先下载并校验翻译模型。")
+            return self._start("loading", run, output="", elapsed=0)
 
     def _close(self):
         self.network._close()

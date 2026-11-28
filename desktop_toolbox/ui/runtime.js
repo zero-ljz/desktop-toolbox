@@ -119,7 +119,7 @@ function namespace(prefix) {
     get(_, name) { return (...params) => rpc(prefix + name, ...params); }
   });
 }
-for (const tool of ["network", "hosts", "awake", "ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
+for (const tool of ["network", "hosts", "awake", "components", "ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
   const methods = Object.create(null);
   if (["ocr", "removal", "images", "media", "speech", "transfer"].includes(tool)) {
     methods.import_files = (files, lang, keepAwake) => importFiles(tool, files, lang, keepAwake);
@@ -149,7 +149,10 @@ export function toolbox() {
 }
 
 export function whenReady(callback) {
-  if (toolbox()) callback();
+  // pywebview creates an empty api object before publishing the Python methods.
+  const bridge = window.pywebview;
+  if (inBrowser || (typeof bridge?.api?.configuration === "function" &&
+      (bridge.platform !== "qtwebengine" || bridge._QWebChannel))) callback();
   else window.addEventListener("pywebviewready", callback, { once: true });
 }
 

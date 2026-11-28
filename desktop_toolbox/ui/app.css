@@ -135,6 +135,31 @@ kbd { font: 12px var(--ds-font-mono); }
 #browser-access { margin-top: 12px; padding: 18px; }
 #browser-access h2 { font-size: 16px; margin: 0; }
 .browser-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#components { margin-top: 12px; }
+#components header, #component-list li { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+#components header { justify-content: space-between; flex-wrap: wrap; }
+#components h2 { margin: 0; font-size: 16px; }
+#component-list { margin: 0; padding: 0; list-style: none; }
+#component-list li { border-top: 1px solid var(--ds-border); flex-wrap: wrap; }
+#component-list .model-icon { width: 36px; height: 36px; flex: none; }
+.component-info { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.component-info strong { font-size: 14px; font-weight: 600; }
+.component-name { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+.component-status, .component-info progress { margin-top: 4px; }
+.component-info progress { width: min(100%, 20rem); }
+.component-actions { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.component-files { flex-basis: 100%; min-width: 0; border-top: 1px solid var(--ds-border); padding-top: 10px; }
+.component-location, .component-sources li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.component-location strong, .component-files h3 { font-size: 13px; font-weight: 600; }
+.component-files h3 { margin: 14px 0 4px; }
+.component-path, .component-sources a { overflow-wrap: anywhere; user-select: text; }
+.component-path { display: block; font-size: 12px; margin-top: 4px; }
+.component-sources { list-style: none; margin: 0; padding: 0; }
+#component-list .component-sources li { border: 0; padding: 3px 0; gap: 6px; }
+.component-sources a { color: var(--ds-accent); font-size: 13px; }
+.component-manual { margin: 8px 0 0; }
+.component-feedback:empty { display: none; }
+#components-error { margin: 8px 18px; }
 #browser-link { user-select: all; overflow-wrap: anywhere; }
 #browser-qr { width: 144px; height: 144px; }
 html[data-browser] [data-desktop-only] { display: none !important; }

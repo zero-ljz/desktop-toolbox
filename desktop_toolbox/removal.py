@@ -88,6 +88,10 @@ class RemovalTool(ModelTask):
     def configuration(self):
         return {"size": self._size}
 
+    def _unload_model(self):
+        self._sessions.clear()
+        self._people = None
+
     def _session(self, spec):
         path = self._directory / spec.filename
         if not self.status()["ready"]:
