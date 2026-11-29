@@ -3,11 +3,11 @@ body.ds-settings {
   background: var(--ds-bg-primary);
   --ds-font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
 }
-[hidden] { display: none !important; }
-.sidebar { background: var(--ds-bg-secondary); box-shadow: inset -1px 0 var(--ds-border); padding-bottom: 16px; }
+/* Let the navigation component measure its hidden overflow controls. */
+[hidden]:not(:where(.sidebar-overflow, .sidebar-overflow-toggle)) { display: none !important; }
+.sidebar { background: var(--ds-bg-secondary); box-shadow: inset -1px 0 var(--ds-border); }
 .sidebar-title { gap: 8px; }
 .toolbox-mark { color: var(--ds-accent); }
-.sidebar-compact .sidebar-primary { scrollbar-width: none; }
 .ds-page { max-width: 1260px; margin: auto; padding: 16px clamp(20px, 3.2vw, 48px) 32px; }
 .pane-foot, .model-caption, kbd { color: var(--ds-text-secondary); font-size: 12px; }
 h1 { margin: 0 0 12px; font-size: clamp(1.6rem, 3vw, 2.15rem); line-height: 1.25; font-weight: 650; letter-spacing: -.045em; }

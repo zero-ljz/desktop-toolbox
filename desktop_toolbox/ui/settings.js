@@ -1,54 +1,68 @@
 import { inBrowser, toolbox, whenReady } from "./runtime.js";
 import { copyText } from "./transfer-client/clipboard.js";
-const group = document.getElementById("theme-options");
-const options = [...group.querySelectorAll("input")];
-const error = document.getElementById("theme-error");
-let saved = "system";
+import { setNavigationMode } from "./navigation.js";
 
 function applyTheme(theme) {
   document.body.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme === "system" ? "light dark" : theme;
-  for (const option of options) option.checked = option.value === theme;
 }
 
-function disableOptions(disabled) {
-  for (const option of options) option.disabled = disabled;
-}
+async function bindPreference(id, label, read, write, apply) {
+  const group = document.getElementById(id + "-options");
+  const options = [...group.querySelectorAll("input")];
+  const error = document.getElementById(id + "-error");
+  let saved = group.querySelector(":checked").value;
 
-async function initialize() {
-  const api = toolbox();
-  if (!inBrowser) setupBrowser(api.browser);
+  function select(value) {
+    apply(value);
+    for (const option of options) option.checked = option.value === value;
+  }
+
+  function disableOptions(disabled) {
+    for (const option of options) option.disabled = disabled;
+  }
+
   try {
-    saved = await api.get_theme();
-    applyTheme(saved);
+    const value = await read();
+    select(value);
+    saved = value;
   } catch {
-    error.textContent = "无法读取主题设置。可重新选择主题。";
+    error.textContent = `无法读取${label}设置，请重新选择。`;
     error.hidden = false;
   }
   disableOptions(false);
   group.addEventListener("change", async event => {
-    const theme = event.target.value;
+    const value = event.target.value;
     disableOptions(true);
     error.hidden = true;
-    applyTheme(theme);
+    select(value);
     try {
-      await api.set_theme(theme);
-      saved = theme;
+      await write(value);
+      saved = value;
     } catch {
-      applyTheme(saved);
-      error.textContent = "保存主题失败，请重试。";
+      select(saved);
+      error.textContent = `保存${label}失败，请重试。`;
       error.hidden = false;
     } finally {
       disableOptions(false);
-      if (document.activeElement === document.body) group.querySelector(":checked").focus();
+      if (document.activeElement === document.body) group.querySelector(":checked").focus({ preventScroll: true });
     }
   });
 }
 
-whenReady(initialize);
+whenReady(() => {
+  const api = toolbox();
+  if (!inBrowser) setupBrowser(api.browser);
+  bindPreference("theme", "主题", () => api.get_theme(), theme => api.set_theme(theme), applyTheme);
+  bindPreference("navigation", "导航位置", () => api.get_navigation_mode(),
+    mode => api.set_navigation_mode(mode), setNavigationMode);
+});
 
 async function setupBrowser(browser) {
   const el = id => document.getElementById("browser-" + id);
+  const addressPicker = DesktopUIKit.createSelect({ id: "browser-address", labelledBy: "browser-address-label" });
+  addressPicker.trigger.disabled = true;
+  el("address-picker").replaceWith(addressPicker);
   let shared = false, busy = false;
   let detectedIp = "", detectedUrl = "";
 
@@ -70,17 +84,20 @@ async function setupBrowser(browser) {
     if (busy) return;
     busy = true;
     el("open").disabled = el("share").disabled = true;
+    addressPicker.trigger.disabled = true;
+    addressPicker.close();
     el("error").hidden = true;
     try {
       const state = await action();
       shared = Boolean(state.lan);
-      const previous = el("address").value;
+      const previous = addressPicker.getValue();
       const descriptions = { "127.0.0.1": "仅本机", "0.0.0.0": "所有网卡" };
-      el("address").replaceChildren(...state.addresses.map(ip => new Option(
-        descriptions[ip] ? `${ip}（${descriptions[ip]}）` : ip, ip
-      )));
-      if (state.addresses.includes(previous)) el("address").value = previous;
-      el("address").disabled = el("port").disabled = el("public-url").disabled = shared;
+      const addresses = state.addresses.map(ip => ({
+        value: ip,
+        label: descriptions[ip] ? `${ip}（${descriptions[ip]}）` : ip
+      }));
+      addressPicker.setOptions(addresses, state.addresses.includes(previous) ? previous : undefined);
+      el("port").disabled = el("public-url").disabled = shared;
       el("share").textContent = shared ? "停止 Web 服务" : "启动 Web 服务";
       el("share-details").hidden = !shared;
       el("link").value = state.link;
@@ -94,7 +111,9 @@ async function setupBrowser(browser) {
     } finally {
       busy = false;
       el("open").disabled = false;
-      el("share").disabled = !shared && !el("address").value;
+      const hasAddress = Boolean(addressPicker.getValue());
+      addressPicker.trigger.disabled = shared || !hasAddress;
+      el("share").disabled = !shared && !hasAddress;
     }
   }
   el("open").onclick = () => update(() => browser.open_local());
@@ -117,7 +136,7 @@ async function setupBrowser(browser) {
     const port = el("port");
     const publicUrl = el("public-url");
     if (!port.reportValidity() || !publicUrl.reportValidity()) return;
-    update(() => browser.share(el("address").value, port.value === "" ? 0 : port.valueAsNumber, publicUrl.value));
+    update(() => browser.share(addressPicker.getValue(), port.value === "" ? 0 : port.valueAsNumber, publicUrl.value));
   };
   el("copy").onclick = async () => {
     try {

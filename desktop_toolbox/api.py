@@ -51,6 +51,7 @@ class ToolboxAPI(ModelTask):
         self.transfer = TransferTool(directory.parent, file_dialog)
         self._file_dialog = file_dialog
         self._theme_file = directory.parent / "theme.txt"
+        self._navigation_file = directory.parent / "navigation.txt"
         self._on_theme_change = on_theme_change
         self._translator = Translator()
         self.components = Components(self, engine)
@@ -93,6 +94,12 @@ class ToolboxAPI(ModelTask):
                 self._on_theme_change(theme)
             except Exception:
                 logging.getLogger(__name__).exception("更新窗口标题栏主题失败")
+
+    def get_navigation_mode(self):
+        return appearance.read_navigation_mode(self._navigation_file)
+
+    def set_navigation_mode(self, mode):
+        appearance.save_navigation_mode(self._navigation_file, mode)
 
     def translate(self, text, source, target):
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_CHARS:

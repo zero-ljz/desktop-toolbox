@@ -18,7 +18,8 @@ from .transfer_http import TransferError, upload_name
 
 MODEL = ("configuration", "status", "download", "cancel")
 METHODS = {
-    "": (*MODEL, "translate", "get_theme", "set_theme", "system_snapshot", "terminate_process", "port_snapshot", "file_owners"),
+    "": (*MODEL, "translate", "get_theme", "set_theme", "get_navigation_mode", "set_navigation_mode",
+         "system_snapshot", "terminate_process", "port_snapshot", "file_owners"),
     "hosts": ("snapshot", "search", "verify"),
     "network": ("configuration", "discover", "route", "dns", "dns_profile", "change_dns", "flush_dns", "start", "status", "stop"),
     "awake": ("configuration", "status", "start", "stop"),

@@ -14,7 +14,7 @@
   <script defer src="vendor/tooltip.browser.js"></script>
   <script defer src="vendor/pivot.browser.js"></script>
   <script defer src="vendor/sidebar.browser.js"></script>
-  <script defer src="navigation.js"></script>
+  <script type="module" src="navigation.js"></script>
   <script type="module" src="settings.js"></script>
   <script type="module" src="components.js"></script>
   <script type="module" src="translation.js"></script>
@@ -44,11 +44,9 @@
         <button class="sidebar-toggle" type="button" aria-label="收起导航">
           <span class="icon" data-icon="navigation" aria-hidden="true"></span>
         </button>
-        <div class="sidebar-title"><span class="toolbox-mark icon" data-icon="toolbox" aria-hidden="true"></span>桌面工具箱</div>
+        <div class="sidebar-title"><span class="sidebar-icon toolbox-mark icon" data-icon="toolbox" aria-hidden="true"></span>桌面工具箱</div>
       </div>
-      <div class="sidebar-primary">
-        <div class="sidebar-group-label">工具</div>
-      </div>
+      <div class="sidebar-primary"></div>
       <div class="sidebar-secondary">
         <button class="sidebar-item" type="button" aria-controls="settings">
           <span class="sidebar-icon icon" data-icon="settings" aria-hidden="true"></span>
@@ -869,8 +867,16 @@
               <label><input type="radio" name="theme" value="dark" disabled><span>深色</span></label>
             </div>
           </div>
+          <div class="setting-row">
+            <span class="setting-info setting-label" id="navigation-label">导航位置</span>
+            <div class="segmented-control" role="radiogroup" aria-labelledby="navigation-label" id="navigation-options">
+              <label><input type="radio" name="navigation" value="side" checked disabled><span>侧边</span></label>
+              <label><input type="radio" name="navigation" value="top" disabled><span>顶部</span></label>
+            </div>
+          </div>
         </div>
         <p class="message" role="alert" id="theme-error" hidden></p>
+        <p class="message" role="alert" id="navigation-error" hidden></p>
         <section id="components" class="section-card" aria-labelledby="components-heading">
           <header><h2 id="components-heading">模型与组件</h2><span class="setting-desc" id="components-total">正在读取占用…</span></header>
           <ul id="component-list"></ul>
@@ -914,7 +920,8 @@
           <h2>浏览器访问</h2>
           <div class="browser-actions"><button type="button" class="btn" id="browser-open">在浏览器中打开</button></div>
           <div class="browser-actions">
-            <label for="browser-address">监听地址</label><select id="browser-address"></select>
+            <label id="browser-address-label" for="browser-address">监听地址</label>
+            <div id="browser-address-picker"></div>
             <label for="browser-port">端口</label>
             <input class="input-text" type="number" id="browser-port" min="0" max="65535" step="1" value="0" aria-describedby="browser-port-note">
             <span class="setting-desc" id="browser-port-note">0 表示自动分配</span>
@@ -923,7 +930,7 @@
             <label for="browser-public-url">对外网址（可选）</label>
             <input class="input-text" type="url" id="browser-public-url" placeholder="https://toolbox.example.com" spellcheck="false" aria-describedby="browser-public-url-note">
             <button type="button" class="btn" id="browser-detect-ip" aria-describedby="browser-public-url-note">检测公网 IP</button>
-            <button type="button" class="btn" id="browser-share">启动 Web 服务</button>
+            <button type="button" class="btn" id="browser-share" disabled>启动 Web 服务</button>
           </div>
           <div class="setting-desc" id="browser-public-url-note">对外网址用于生成链接和二维码。点击检测时，会通过 IP.SB 查询出站 IPv4。</div>
           <div class="setting-desc" id="browser-ip-result" role="status"></div>
