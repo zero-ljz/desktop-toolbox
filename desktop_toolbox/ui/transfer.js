@@ -8,7 +8,7 @@ const page = document.getElementById("transfer");
 const networkPicker = DesktopUIKit.createSelect({ id: "transfer-network" });
 networkPicker.trigger.disabled = true;
 el("network-picker").replaceWith(networkPicker);
-let api, state, busy = false, revision = 0, timer;
+let api, state, busy = false, revision = 0, timer, loadedSettings = false;
 const texts = bindTextPanel(el("text"), async text => {
   await api.send_text(text, state.url);
   await refresh();
@@ -21,9 +21,9 @@ function message(text = "") {
 
 function controls() {
   for (const id of ["files", "uploads", "choose", "open", "refresh", "stop"]) el(id).disabled = busy || !state;
-  networkPicker.trigger.disabled = busy || !networkPicker.getValue();
+  networkPicker.trigger.disabled = busy || !loadedSettings;
   if (networkPicker.trigger.disabled) networkPicker.close();
-  el("start").disabled = !state || networkPicker.trigger.disabled;
+  for (const id of ["start", "port", "public-url"]) el(id).disabled = busy || !loadedSettings;
   el("clear").disabled = busy || !state?.jobs.some(job => job.state !== "active");
   el("clear-texts").disabled = busy;
   texts.setAvailability(state?.url ? "" : "开启共享后即可发送。");
@@ -141,11 +141,25 @@ async function act(action) {
 }
 
 async function networks() {
-  const previous = networkPicker.getValue();
   const addresses = await api.networks();
-  const options = addresses.map(ip => ({ value: ip, label: ip }));
-  if (!options.length) options.push({ value: "", label: "未找到局域网地址" });
-  networkPicker.setOptions(options, addresses.includes(previous) ? previous : options[0].value);
+  let selected = networkPicker.getValue();
+  if (!loadedSettings) {
+    const saved = await api.connection_settings();
+    selected = saved.address || "auto";
+    el("port").value = saved.port;
+    el("public-url").value = saved.publicUrl;
+  }
+  const options = [
+    { value: "auto", label: "自动（局域网）" },
+    { value: "127.0.0.1", label: "127.0.0.1（仅本机）" },
+    { value: "0.0.0.0", label: "0.0.0.0（所有网卡）" },
+    ...addresses.map(ip => ({ value: ip, label: ip }))
+  ];
+  if (selected && !options.some(option => option.value === selected)) {
+    options.push({ value: selected, label: selected + "（当前不可用）" });
+  }
+  networkPicker.setOptions(options, selected || "auto");
+  loadedSettings = true;
   controls();
 }
 
@@ -155,12 +169,19 @@ function initialize() {
     if (page.hidden) {
       clearTimeout(timer);
       networkPicker.close();
-    } else if (!networkPicker.getValue()) act(networks);
-    else refresh();
+    } else act(networks);
   };
   new MutationObserver(visit).observe(page, { attributes: true, attributeFilter: ["hidden"] });
   el("refresh").onclick = () => act(networks);
-  el("start").onclick = () => act(() => api.start(networkPicker.getValue()));
+  el("setup").addEventListener("invalid", () => { el("network-options").open = true; }, true);
+  el("setup").onsubmit = event => {
+    event.preventDefault();
+    const selected = networkPicker.getValue();
+    const address = selected === "auto" ? "" : selected;
+    const port = el("port").valueAsNumber;
+    const url = el("public-url").value.trim();
+    act(() => api.start(address, port, url));
+  };
   el("stop").onclick = () => act(() => api.stop());
   el("files").onclick = () => act(() => api.choose_files());
   el("uploads").onchange = () => act(() => api.set_uploads(el("uploads").checked));

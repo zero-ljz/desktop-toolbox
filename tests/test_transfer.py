@@ -51,6 +51,46 @@ class TransferTests(unittest.TestCase):
         self.wait_until(lambda: any(j["bytes"] == 7 for j in self.tool.status()["jobs"]))
         return conn
 
+    def test_fixed_port_and_public_host_do_not_require_toolbox_web_service(self):
+        fixed_port = self.url.port
+        old_path = self.url.path
+        self.tool.stop()
+        self.tool.start("0.0.0.0", fixed_port)
+        self.url = urlsplit(self.tool.status()["url"])
+        self.assertEqual(self.url.port, fixed_port)
+        self.assertNotEqual(self.url.path, old_path)
+        self.assertEqual(self.tool._server.server_address, ("0.0.0.0", fixed_port))
+        public_host = f"share.example.test:{fixed_port}"
+        direct = {"Host": public_host, "Origin": f"http://{public_host}"}
+        self.assertEqual(self.request("GET", "files", headers=direct)[0], 200)
+        self.assertEqual(self.request("POST", "text", b"public text", headers=direct)[0], 201)
+        self.assertEqual(self.request("POST", "text", b"invalid origin", headers={
+            **direct, "Origin": "http://other.example.test"})[0], 403)
+        self.assertEqual(self.request("POST", "text", b"invalid spoof", headers={
+            **direct, "Origin": f"https://{public_host}", "X-Forwarded-Proto": "https"})[0], 403)
+        self.assertEqual(TransferTool(self.file.parent, None).connection_settings(),
+                         {"address": "0.0.0.0", "port": fixed_port, "publicUrl": ""})
+
+    def test_loopback_reverse_proxy_advertises_https_and_preserves_uploads(self):
+        fixed_port = self.url.port
+        self.tool.stop()
+        self.tool.start("127.0.0.1", fixed_port, "https://share.example.test:8443")
+        link = urlsplit(self.tool.status()["url"])
+        self.assertEqual((link.scheme, link.netloc), ("https", "share.example.test:8443"))
+        self.assertTrue(self.tool.status()["qr"])
+        self.url = urlsplit(f"http://127.0.0.1:{fixed_port}{link.path}")
+        external = {"Host": link.netloc, "Origin": f"https://{link.netloc}", "X-File-Name": "proxied.txt"}
+        self.assertEqual(self.request("POST", "upload", b"proxied", headers=external)[0], 403)
+        self.assertEqual(self.request("POST", "upload", b"proxied", headers={
+            **external, "X-Forwarded-Proto": "https"})[0], 201)
+        self.assertEqual((self.folder / "proxied.txt").read_bytes(), b"proxied")
+        conn = http.client.HTTPConnection(self.url.hostname, self.url.port, timeout=4)
+        try:
+            conn.request("GET", "/app/")
+            self.assertEqual(conn.getresponse().status, 404)
+        finally:
+            conn.close()
+
     def test_clipboard_image_and_files_share_the_same_list(self):
         with patch("desktop_toolbox.transfer.clipboard_content", return_value=Image.new("RGB", (5, 7))):
             self.tool.import_files(None)

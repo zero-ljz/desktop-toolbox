@@ -13,6 +13,7 @@ def main(model_dir=None, argv=None):
     parser.add_argument("--web", action="store_true", help="独立运行网页服务")
     parser.add_argument("--host", default="127.0.0.1", help="网页服务监听地址")
     parser.add_argument("--port", type=int, default=8765, help="网页服务端口，0 为自动选择")
+    parser.add_argument("--public-url", default="", help="用于生成访问链接的对外网址（可选）")
     parser.add_argument("--certfile", help="HTTPS 证书链文件")
     parser.add_argument("--keyfile", help="HTTPS 私钥文件")
     parser.add_argument("--open-browser", action="store_true", help="启动后打开系统浏览器")
@@ -25,7 +26,7 @@ def main(model_dir=None, argv=None):
         from .web import run_web
         try:
             return run_web(model_dir, options)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             parser.exit(1, f"网页服务启动失败：{exc}\n")
 
     import webview

@@ -1,5 +1,7 @@
 import errno
+import hmac
 import json
+import os
 import re
 import secrets
 import shutil
@@ -7,10 +9,13 @@ import socket
 import threading
 from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import IPv4Address
 from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile
 from urllib.parse import parse_qs, quote, unquote
 
+
+from .http_origin import browser_authority
 
 ASSETS = Path(__file__).with_name("ui") / "transfer-client"
 CONTENT_TYPES = {"": ("index.html", "text/html"), "client.css": ("client.css", "text/css"),
@@ -40,14 +45,24 @@ def disconnect(connection):
 
 class ShareServer(ThreadingHTTPServer):
     daemon_threads = False
-    allow_reuse_address = False
+    allow_reuse_address = os.name != "nt"
+    allow_reuse_port = False
 
-    def __init__(self, address, tool):
-        super().__init__((address, 0), ShareRequest)
+    def __init__(self, address, tool, *, port, advertised_address, public_origin):
+        super().__init__((address, port), ShareRequest, bind_and_activate=False)
+        try:
+            if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            self.server_bind()
+            self.server_activate()
+        except BaseException:
+            self.server_close()
+            raise
         self.tool = tool
-        self.prefix = "/" + secrets.token_urlsafe(24) + "/"
-        self.origin = f"http://{address}:{self.server_port}"
-        self.url = self.origin + self.prefix
+        self.prefix = "/transfer/" + secrets.token_urlsafe(24) + "/"
+        self.loopback = IPv4Address(self.server_address[0]).is_loopback
+        scheme, authority = public_origin or ("http", browser_authority(f"{advertised_address}:{self.server_port}", "http"))
+        self.url = f"{scheme}://{authority}{self.prefix}"
         self._sockets = set()
         self._lock = threading.Lock()
 
@@ -111,15 +126,30 @@ class ShareRequest(BaseHTTPRequestHandler):
     def _json(self, code, value):
         self._body(code, "application/json; charset=utf-8", json.dumps(value, ensure_ascii=False).encode())
 
+    def _browser_origin(self):
+        hosts = self.headers.get_all("Host", [])
+        forwarded = self.headers.get_all("X-Forwarded-Proto", [])
+        scheme = "http"
+        if (self.server.loopback and IPv4Address(self.client_address[0]).is_loopback
+                and forwarded == ["https"]):
+            scheme = "https"
+        try:
+            if len(hosts) != 1:
+                raise ValueError()
+            return f"{scheme}://{browser_authority(hosts[0], scheme)}"
+        except ValueError as exc:
+            raise TransferError(403, "无效的访问地址。") from exc
+
     def do_GET(self):
         self._sent = False
         try:
-            if not self.path.startswith(self.server.prefix):
+            prefix = self.path[:len(self.server.prefix)]
+            if not hmac.compare_digest(prefix.encode(), self.server.prefix.encode()):
                 raise TransferError(404, "共享链接无效，请重新扫码。")
-            route, _, query = self.path[len(self.server.prefix):].partition("?")
+            route, _, query = self.path[len(prefix):].partition("?")
             if self.command == "POST":
-                origin = self.headers.get("Origin")
-                if origin and origin != self.server.origin:
+                origins = self.headers.get_all("Origin", [])
+                if origins and origins != [self._browser_origin()]:
                     raise TransferError(403, "请从共享页面发送。")
                 if route == "upload":
                     self._upload()

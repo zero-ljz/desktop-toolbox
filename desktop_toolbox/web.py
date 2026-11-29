@@ -11,9 +11,12 @@ import threading
 import time
 import webbrowser
 from contextlib import asynccontextmanager, suppress
+from http.client import HTTPException as HTTPClientError
 from io import BytesIO
+from ipaddress import IPv4Address
 from pathlib import Path
 from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 import anyio
 import segno
@@ -26,12 +29,14 @@ from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Redire
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from .http_origin import DEFAULT_PORT, browser_authority, parse_public_url
 from .transfer import network_addresses
 from .transfer_http import TransferError, upload_name
 from .web_rpc import Uploads, WebRPC
 
 UI = Path(__file__).with_name("ui")
 RPC_LIMIT = 16 * 1024 * 1024
+PUBLIC_IP_ENDPOINT = "https://api-ipv4.ip.sb/ip"
 
 
 async def small_body(request, limit):
@@ -63,38 +68,37 @@ class OpenFileResponse(FileResponse):
             await super().__call__({**scope, "extensions": extensions}, receive, send)
 
 
-def application(api, uploads, host, port, tls, code, ticket):
+def application(api, uploads, host, bound_ip, port, tls, ticket, public_origin=None):
     mimetypes.add_type("text/javascript", ".js")
     rpc = WebRPC(api, uploads)
     cookie = f"toolbox_{port}"
     session = secrets.token_urlsafe(32)
     scheme = "https" if tls else "http"
-    failures = []
+    loopback_only = IPv4Address(bound_ip).is_loopback
+    local_hosts = {host.lower(), bound_ip}
+    if bound_ip == "127.0.0.1":
+        local_hosts.add("localhost")
+    local_authorities = {browser_authority(f"{h}:{port}", scheme) for h in local_hosts} if loopback_only else set()
     ui_html = (UI / "index.html").read_text("utf-8").replace('<html lang="zh-CN">', '<html lang="zh-CN" data-browser>')
 
-    def paired(request):
+    def has_session(request):
         return hmac.compare_digest(request.cookies.get(cookie, "").encode(), session.encode())
 
     async def home(request):
         return RedirectResponse("/app/")
 
     async def index(request):
-        if paired(request):
+        if has_session(request):
             return HTMLResponse(ui_html)
-        return FileResponse(UI / "pair.html")
+        return Response("请打开工具箱生成的完整访问链接。", media_type="text/plain", status_code=401)
 
-    async def pair(request):
-        now = time.monotonic()
-        failures[:] = [stamp for stamp in failures if now - stamp < 60]
-        value = bytes(await small_body(request, 128))
-        if not hmac.compare_digest(value, ticket.encode()):
-            if len(failures) >= 10:
-                raise HTTPException(429, "尝试次数过多，请稍后再试。")
-            if not hmac.compare_digest(value, code.encode()):
-                failures.append(now)
-                raise HTTPException(403, "配对码无效，请检查主机上显示的配对码。")
-        response = Response(status_code=204)
-        response.set_cookie(cookie, session, path="/app", httponly=True, samesite="strict", secure=tls)
+    async def open_link(request):
+        key = request.path_params["key"].encode()
+        if not hmac.compare_digest(key, ticket.encode()):
+            return Response("访问链接无效，请从主机获取新的链接。", media_type="text/plain", status_code=404)
+        response = RedirectResponse("/app/", status_code=303)
+        response.set_cookie(cookie, session, path="/app", httponly=True, samesite="lax",
+                            secure=request.state.secure)
         return response
 
     async def dispatch(request):
@@ -178,7 +182,7 @@ def application(api, uploads, host, port, tls, code, ticket):
 
     routes = [
         Route("/", home), Route("/app/", index), Route("/app/index.html", index),
-        Route("/app/pair", pair, methods=["POST"]),
+        Route("/app/access/{key}", open_link),
         Route("/app/api/rpc", dispatch, methods=["POST"]),
         Route("/app/api/uploads", upload, methods=["POST"]),
         Route("/app/api/results/{tool}/{key}", result),
@@ -189,22 +193,29 @@ def application(api, uploads, host, port, tls, code, ticket):
                     exception_handlers={HTTPException: problem, ValueError: problem, KeyError: problem})
 
     async def access(request, call_next):
-        local = request.scope["server"][0]
-        hosts = {host.lower(), local}
-        if local == "127.0.0.1":
-            hosts.add("localhost")
-        default_port = 443 if tls else 80
-        authorities = {f"{h}:{port}" for h in hosts}
-        if port == default_port:
-            authorities.update(hosts)
-        authority = request.headers.get("host", "").lower()
-        if authority not in authorities:
+        host_header = request.headers.get("host", "")
+        # Keep forwarding headers disabled in Uvicorn so the peer is the real socket address.
+        via_https_proxy = (loopback_only and not tls and request.client is not None
+                           and IPv4Address(request.client.host).is_loopback
+                           and request.headers.getlist("x-forwarded-proto") == ["https"])
+        request_scheme = "https" if via_https_proxy else scheme
+        try:
+            authority = browser_authority(host_header, request_scheme)
+            uses_public_url = (public_origin is not None and
+                               browser_authority(host_header, public_origin[0]) == public_origin[1])
+        except ValueError:
             return Response(status_code=403)
-        if request.method == "POST" and request.headers.get("origin") != f"{scheme}://{authority}":
+        if uses_public_url and not via_https_proxy:
+            request_scheme, authority = public_origin
+        if loopback_only and not via_https_proxy and not uses_public_url and authority not in local_authorities:
+            return Response(status_code=403)
+        if request.method == "POST" and request.headers.get("origin") != f"{request_scheme}://{authority}":
             return Response("请从工具箱页面操作。", status_code=403)
+        request.scope["scheme"] = request_scheme
+        request.state.secure = request_scheme == "https"
         # All actions and results are under /api. The unauthenticated static UI contains no user data.
-        if request.url.path.startswith("/app/api/") and not paired(request):
-            return JSONResponse({"error": "请重新配对工具箱。"}, status_code=401)
+        if request.url.path.startswith("/app/api/") and not has_session(request):
+            return JSONResponse({"error": "请使用完整的访问链接重新打开工具箱。"}, status_code=401)
         response = await call_next(request)
         response.headers.update({"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                                  "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
@@ -218,7 +229,8 @@ def application(api, uploads, host, port, tls, code, ticket):
 
 
 class Listener:
-    def __init__(self, api, uploads, host, port=0, cert=None, key=None):
+    def __init__(self, api, uploads, host, port=0, cert=None, key=None, public_url=""):
+        public_origin = parse_public_url(public_url) if public_url.strip() else None
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
             self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
@@ -227,13 +239,17 @@ class Listener:
         try:
             self.sock.bind((host, port))
             self.sock.listen(64)
-            port = self.sock.getsockname()[1]
-            self.code = f"{secrets.randbelow(10**8):08d}"
+            bound_ip, port = self.sock.getsockname()
             ticket = secrets.token_urlsafe(32)
-            address = (next(iter(network_addresses()), "127.0.0.1") if host == "0.0.0.0" else host)
-            self.url = f"{'https' if cert else 'http'}://{address}:{port}/"
-            self.link = self.url + "#" + ticket
-            app = application(api, uploads, host, port, bool(cert), self.code, ticket)
+            if public_origin:
+                scheme, authority = public_origin
+            else:
+                scheme = "https" if cert else "http"
+                address = next(iter(network_addresses()), "127.0.0.1") if host == "0.0.0.0" else host
+                authority = address if port == DEFAULT_PORT[scheme] else f"{address}:{port}"
+            self.url = f"{scheme}://{authority}/"
+            self.link = f"{self.url}app/access/{ticket}"
+            app = application(api, uploads, host, bound_ip, port, bool(cert), ticket, public_origin)
             config = uvicorn.Config(app, loop="asyncio", http="h11", ws="none", lifespan="on",
                                     access_log=False, log_config=None, proxy_headers=False,
                                     ssl_certfile=cert, ssl_keyfile=key, timeout_graceful_shutdown=5)
@@ -269,9 +285,22 @@ class BrowserAccess:
     def status(self):
         with self._lock:
             lan = self._lan
-            return {"local": self._local.url if self._local else "", "addresses": network_addresses(),
-                    "lan": lan.url if lan else "", "code": lan.code if lan else "",
+            return {"local": self._local.url if self._local else "",
+                    "addresses": [*network_addresses(), "127.0.0.1", "0.0.0.0"],
+                    "lan": lan.url if lan else "", "link": lan.link if lan else "",
                     "qr": segno.make_qr(lan.link).png_data_uri(scale=4) if lan else ""}
+
+    def detect_public_ip(self):
+        request = Request(PUBLIC_IP_ENDPOINT, headers={"User-Agent": "DesktopToolbox"})
+        try:
+            with urlopen(request, timeout=4) as response:
+                data = response.read(64)
+            address = IPv4Address(data.decode("ascii").strip())
+            if len(data) == 64 or not address.is_global or address.is_multicast:
+                raise ValueError("Expected a public IPv4 address.")
+        except (OSError, ValueError, HTTPClientError) as exc:
+            raise ValueError("无法检测公网 IPv4，请检查网络或手动填写对外网址。") from exc
+        return str(address)
 
     def open_local(self):
         with self._lock:
@@ -281,15 +310,19 @@ class BrowserAccess:
                 self._local = Listener(self._api, self._uploads, "127.0.0.1")
             if not webbrowser.open(self._local.link):
                 # Windowless Linux or a missing default browser: allow manual pairing.
-                raise ValueError(f"请打开 {self._local.url} 并输入配对码 {self._local.code}。")
+                raise ValueError(f"请在浏览器中打开 {self._local.link}")
             return self.status()
 
-    def share(self, address):
+    def share(self, address, port=0, public_url=""):
         with self._lock:
-            if self._closed or address not in network_addresses():
-                raise ValueError("请选择当前可用的局域网地址。")
+            if self._closed:
+                raise ValueError("程序正在退出。")
+            if address not in ("127.0.0.1", "0.0.0.0") and address not in network_addresses():
+                raise ValueError("请选择当前可用的监听地址。")
+            if type(port) is not int or not 0 <= port <= 65535:
+                raise ValueError("端口必须在 0 至 65535 之间。")
             if not self._lan:
-                self._lan = Listener(self._api, self._uploads, address)
+                self._lan = Listener(self._api, self._uploads, address, port, public_url=public_url)
             return self.status()
 
     def stop(self):
@@ -319,10 +352,11 @@ def run_web(model_dir, options):
     stopped = threading.Event()
     previous = {}
     try:
-        listener = Listener(api, uploads, options.host, options.port, options.certfile, options.keyfile)
+        listener = Listener(api, uploads, options.host, options.port, options.certfile, options.keyfile,
+                            public_url=options.public_url)
         for sig in (signal.SIGINT, signal.SIGTERM):
             previous[sig] = signal.signal(sig, lambda *_: stopped.set())
-        print(f"网页地址 {listener.url}\n配对码 {listener.code}", flush=True)
+        print(f"访问链接（请妥善保管） {listener.link}", flush=True)
         if options.open_browser or (getattr(sys, "frozen", False) and getattr(sys.stdout, "name", None) == os.devnull):
             webbrowser.open(listener.link)
         while listener.thread.is_alive() and not stopped.wait(.5):

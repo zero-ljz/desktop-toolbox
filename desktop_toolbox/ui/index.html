@@ -425,27 +425,37 @@
         </div>
       </section>
       <section class="ds-page" id="transfer" data-tool-icon="share" aria-labelledby="transfer-title" hidden>
-        <h1 id="transfer-title" tabindex="-1">局域网互传</h1>
+        <h1 id="transfer-title" tabindex="-1">文件与文本互传</h1>
           <p class="host-caption" data-browser-only>工具箱主机 · <span class="host-name"></span></p>
         <section class="section-card transfer-card" aria-labelledby="transfer-connect-title">
           <div class="transfer-head">
             <h2 id="transfer-connect-title">设备连接</h2>
             <span id="transfer-status" class="transfer-status" role="status">共享未开启</span>
           </div>
-          <div id="transfer-setup">
-            <p class="transfer-caption">将两台设备连入同一局域网，开启共享后即可扫码收发文件和文本。</p>
-            <div class="transfer-controls">
-              <label for="transfer-network">本机地址</label>
-              <div id="transfer-network-picker"></div>
-              <button id="transfer-refresh" class="quiet" type="button" disabled>刷新地址</button>
-              <button id="transfer-start" class="btn btn-primary" type="button" disabled>开启共享</button>
-            </div>
-          </div>
+          <form id="transfer-setup">
+            <p class="transfer-caption">开启后可复制链接或扫码，在另一台设备上收发文件和文本。</p>
+            <button id="transfer-start" class="btn btn-primary" type="submit" disabled>开启共享</button>
+            <details id="transfer-network-options">
+              <summary>连接设置</summary>
+              <div class="transfer-controls">
+                <label for="transfer-network">监听地址</label>
+                <div id="transfer-network-picker"></div>
+                <button id="transfer-refresh" class="quiet" type="button" disabled>刷新地址</button>
+                <label for="transfer-port">端口</label>
+                <input class="input-text" id="transfer-port" type="number" min="0" max="65535" step="1" value="0" required>
+                <span>0 自动分配</span>
+              </div>
+              <div class="transfer-controls">
+                <label for="transfer-public-url">对外网址（可选）</label>
+                <input class="input-text" id="transfer-public-url" type="url" placeholder="https://share.example.com" spellcheck="false">
+              </div>
+            </details>
+          </form>
           <div id="transfer-session" hidden>
             <img id="transfer-qr" alt="在另一台设备上扫描二维码打开传输页面">
             <div class="transfer-session-info">
               <strong>扫码连接这台电脑</strong>
-              <p class="transfer-caption">同一局域网内，持有链接的设备可访问本次共享。</p>
+              <p id="transfer-link-caption" class="transfer-caption">持有链接的设备可以访问本次共享。</p>
               <input class="input-text" id="transfer-url" readonly aria-label="共享链接">
               <div class="transfer-controls">
                 <button id="transfer-copy" class="btn" type="button">复制链接</button>
@@ -904,14 +914,29 @@
           <h2>浏览器访问</h2>
           <div class="browser-actions"><button type="button" class="btn" id="browser-open">在浏览器中打开</button></div>
           <div class="browser-actions">
-            <label for="browser-address">局域网地址</label><select id="browser-address"></select>
-            <button type="button" class="btn" id="browser-share">允许局域网访问</button>
+            <label for="browser-address">监听地址</label><select id="browser-address"></select>
+            <label for="browser-port">端口</label>
+            <input class="input-text" type="number" id="browser-port" min="0" max="65535" step="1" value="0" aria-describedby="browser-port-note">
+            <span class="setting-desc" id="browser-port-note">0 表示自动分配</span>
           </div>
-          <div id="browser-pairing" hidden>
-            <img id="browser-qr" alt="扫码打开并配对工具箱">
-            <p><span id="browser-link"></span> · 配对码 <strong id="browser-code"></strong></p>
+          <div class="browser-actions">
+            <label for="browser-public-url">对外网址（可选）</label>
+            <input class="input-text" type="url" id="browser-public-url" placeholder="https://toolbox.example.com" spellcheck="false" aria-describedby="browser-public-url-note">
+            <button type="button" class="btn" id="browser-detect-ip" aria-describedby="browser-public-url-note">检测公网 IP</button>
+            <button type="button" class="btn" id="browser-share">启动 Web 服务</button>
           </div>
-          <div class="setting-desc">配对设备可操作同一个工具箱，查看主机任务、结果和磁盘。</div>
+          <div class="setting-desc" id="browser-public-url-note">对外网址用于生成链接和二维码。点击检测时，会通过 IP.SB 查询出站 IPv4。</div>
+          <div class="setting-desc" id="browser-ip-result" role="status"></div>
+          <div id="browser-share-details" hidden>
+            <img id="browser-qr" alt="扫码打开工具箱">
+            <div class="browser-actions">
+              <label for="browser-link">访问链接</label>
+              <input class="input-text" type="text" id="browser-link" readonly>
+              <button type="button" class="btn" id="browser-copy">复制链接</button>
+              <span class="setting-desc" id="browser-copy-note" role="status"></span>
+            </div>
+          </div>
+          <div class="setting-desc">持有链接或二维码的人可以操作主机上的工具箱。停止服务后，链接和已连接的会话都会失效。</div>
           <p class="message" role="alert" id="browser-error" hidden></p>
         </section>
       </section>
@@ -921,7 +946,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">桌面工具箱</span>
-              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具、音视频转换、局域网互传和系统资源监控。</div>
+              <div class="setting-desc">基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 工具、音视频转换、文件与文本互传和系统资源监控。</div>
             </div>
             <span class="setting-desc">版本 0.1.0</span>
           </div>

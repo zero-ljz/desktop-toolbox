@@ -1,3 +1,4 @@
+import json
 import os
 import secrets
 import socket
@@ -13,7 +14,10 @@ import segno
 from PIL import Image
 
 from .file_import import clipboard_content
+from .http_origin import parse_public_url
 from .transfer_http import MAX_TEXT_BYTES, ShareServer, TransferError, disconnect
+
+DEFAULT_CONNECTION = {"address": "", "port": 0, "publicUrl": ""}
 
 
 def network_addresses():
@@ -35,6 +39,16 @@ def network_addresses():
 class TransferTool:
     def __init__(self, settings_dir, file_dialog):
         self._dialog = file_dialog
+        self._connection_setting = settings_dir / "transfer-connection.json"
+        self._connection = DEFAULT_CONNECTION.copy()
+        try:
+            saved_connection = json.loads(self._connection_setting.read_text(encoding="utf-8"))
+            if (isinstance(saved_connection, dict) and isinstance(saved_connection.get("address"), str)
+                    and type(saved_connection.get("port")) is int and 0 <= saved_connection["port"] <= 65535
+                    and isinstance(saved_connection.get("publicUrl"), str)):
+                self._connection = {key: saved_connection[key] for key in DEFAULT_CONNECTION}
+        except (OSError, ValueError):
+            pass
         self._folder_setting = settings_dir / "transfer-folder.txt"
         try:
             saved = Path(self._folder_setting.read_text(encoding="utf-8").strip())
@@ -66,25 +80,54 @@ class TransferTool:
                 "jobs": [job.copy() for job in reversed(self._jobs.values())],
             }
 
-    def start(self, address):
+    def connection_settings(self):
+        with self._lock:
+            return self._connection.copy()
+
+    def start(self, address="", port=0, public_url=""):
+        if not isinstance(address, str) or not isinstance(public_url, str):
+            raise ValueError("监听地址和对外网址无效。")
+        if type(port) is not int or not 0 <= port <= 65535:
+            raise ValueError("端口必须在 0 至 65535 之间。")
+        public_url = public_url.strip()
+        public_origin = parse_public_url(public_url) if public_url else None
         with self._lifecycle, self._lock:
             if self._server:
                 return
-            if address not in network_addresses():
+            addresses = network_addresses()
+            bind_address = address or next(iter(addresses), None)
+            if bind_address is None:
+                raise ValueError("找不到可用的局域网地址，请检查网络或设置监听地址。")
+            if bind_address not in ("0.0.0.0", "127.0.0.1") and bind_address not in addresses:
                 raise ValueError("该网络地址已不可用，请刷新地址并重新选择。")
+            advertised = next(iter(addresses), "127.0.0.1") if bind_address == "0.0.0.0" else bind_address
             try:
-                server = ShareServer(address, self)
+                server = ShareServer(bind_address, self, port=port, advertised_address=advertised,
+                                     public_origin=public_origin)
             except OSError as exc:
-                raise ValueError("无法在所选网络开启共享，请刷新地址后重试。") from exc
+                raise ValueError("无法启动共享，请检查监听地址和端口是否可用。") from exc
             try:
                 self._qr = segno.make_qr(server.url, error="m").png_data_uri(scale=4)
+                self._save_connection(address, port, public_url)
                 threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.1},
-                                 name="lan-transfer", daemon=True).start()
+                                 name="file-transfer", daemon=True).start()
                 self._server = server
-            except Exception:
+            except BaseException:
                 server.server_close()
                 self._qr = ""
                 raise
+
+    def _save_connection(self, address, port, public_url):
+        settings = {"address": address, "port": port, "publicUrl": public_url}
+        if settings == self._connection:
+            return
+        self._connection_setting.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=self._connection_setting.parent, mode="w", encoding="utf-8",
+                                delete_on_close=False) as temp:
+            json.dump(settings, temp, ensure_ascii=False)
+            temp.close()
+            Path(temp.name).replace(self._connection_setting)
+        self._connection = settings
 
     def stop(self):
         with self._lifecycle:

@@ -11,6 +11,11 @@
 .transfer-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-text-tertiary); }
 .transfer-status.online::before { background: var(--ds-success); }
 .transfer-controls { flex-wrap: wrap; font-size: 13px; }
+#transfer-network-options { margin-top: 10px; color: var(--ds-text-secondary); font-size: 13px; }
+#transfer-network-options summary { cursor: pointer; }
+#transfer-network-options .transfer-controls { margin-top: 8px; }
+#transfer-port { width: 85px; }
+#transfer-public-url { width: min(100%, 320px); }
 #transfer-url { width: 100%; margin-bottom: 10px; }
 #transfer-session { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-top: 12px; }
 #transfer-qr { width: 164px; height: 164px; object-fit: contain; image-rendering: pixelated; }

@@ -6,14 +6,14 @@ import time
 import unittest
 from http.client import HTTPConnection
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from unittest.mock import patch
 from zipfile import ZipFile
 
 from PIL import Image
 
 from desktop_toolbox.api import ToolboxAPI
-from desktop_toolbox.web import BrowserAccess, Listener
+from desktop_toolbox.web import BrowserAccess, Listener, parse_public_url
 from desktop_toolbox.web_rpc import Uploads
 
 
@@ -38,11 +38,14 @@ class BrowserTests(unittest.TestCase):
         finally:
             connection.close()
 
-    def pair(self):
-        status, headers, _ = self.request("POST", "/app/pair", self.listener.code)
-        self.assertEqual(status, 204)
+    def open_link(self, **request_headers):
+        status, headers, _ = self.request("GET", urlsplit(self.listener.link).path, **request_headers)
+        self.assertEqual(status, 303)
+        self.assertEqual(headers["location"], "/app/")
+        self.assertEqual(headers["cache-control"], "no-store")
         self.assertIn("HttpOnly", headers["set-cookie"])
         self.cookie = headers["set-cookie"].partition(";")[0]
+        return headers
 
     def rpc(self, method, *args):
         request = {"jsonrpc": "2.0", "id": 7, "method": method, "params": list(args)}
@@ -55,28 +58,31 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(status, 201)
         return json.loads(response)["fileId"]
 
-    def test_pairing_origin_and_explicit_rpc_methods(self):
-        self.assertIn(b"pair-form", self.request("GET", "/app/")[2])
+    def test_access_link_origin_and_explicit_rpc_methods(self):
+        self.assertEqual(self.request("GET", "/app/")[0], 401)
         self.assertEqual(self.request("GET", "/app/api/results/media/x")[0], 401)
-        self.assertEqual(self.request("POST", "/app/pair", self.listener.code, Origin="http://example.test")[0], 403)
         self.assertEqual(self.request("GET", "/app/", Host="example.test")[0], 403)
-        self.pair()
+        status, headers, _ = self.request("GET", "/app/access/invalid-key")
+        self.assertEqual(status, 404)
+        self.assertNotIn("set-cookie", headers)
+        self.open_link()
+        self.assertEqual(self.request("POST", "/app/api/rpc", b"{}", Origin="http://example.test")[0], 403)
         self.assertIn(b"data-browser", self.request("GET", "/app/")[2])
         self.assertEqual(self.rpc("get_theme")["result"], self.api.get_theme())
         self.assertEqual(self.rpc("components.details", "speech")["result"], self.api.components.details("speech"))
         self.rpc("set_theme", "dark")
         self.assertEqual(self.api.get_theme(), "dark")
-        for method in ("browser.share", "_close", "ocr.import_files", "speech.record", "speech.export",
+        for method in ("browser.share", "browser.detect_public_ip", "_close", "ocr.import_files", "speech.record", "speech.export",
                        "transfer.open_folder", "components.open_location"):
             self.assertEqual(self.rpc(method)["error"]["code"], -32601)
         self.assertEqual(self.rpc("translate")["error"]["code"], -32602)
         self.assertEqual(self.request("POST", "/app/api/rpc", b'{"jsonrpc":"2.0","method":"get_theme"}')[0], 204)
         self.assertEqual(json.loads(self.request("POST", "/app/api/rpc", b'{')[2])["error"]["code"], -32700)
 
-    def test_paired_browser_can_read_hosts_but_cannot_write(self):
+    def test_link_browser_can_read_hosts_but_cannot_write(self):
         path = self.directory / "hosts.fixture"
         path.write_bytes(b"127.0.0.1 localhost\n")
-        self.pair()
+        self.open_link()
         with patch.object(self.api.hosts, "_path", path):
             self.assertEqual(self.rpc("hosts.snapshot")["result"]["path"], str(path))
             self.assertEqual(self.rpc("hosts.search", "localhost")["result"]["total"], 1)
@@ -84,7 +90,7 @@ class BrowserTests(unittest.TestCase):
                 self.assertEqual(self.rpc("hosts." + name)["error"]["code"], -32601)
 
     def test_upload_real_image_and_shared_file_lifetimes(self):
-        self.pair()
+        self.open_link()
         image = io.BytesIO()
         Image.new("RGB", (24, 16)).save(image, "PNG")
         key = self.upload("粘贴图片.png", image.getvalue())
@@ -113,7 +119,7 @@ class BrowserTests(unittest.TestCase):
         self.assertFalse(list(Path(self.uploads._root.name).iterdir()))
 
     def test_versioned_downloads_and_cancellation(self):
-        self.pair()
+        self.open_link()
         self.api.synthesis._audio = b"RIFF-test"
         self.api.synthesis._version = 3
         status, headers, body = self.request("GET", "/app/api/results/synthesis/3?download=1")
@@ -135,7 +141,7 @@ class BrowserTests(unittest.TestCase):
             release.set()
 
     def test_media_result_checks_task_and_file_identity_and_supports_range(self):
-        self.pair()
+        self.open_link()
         path = self.directory / "输出.mp4"
         path.write_bytes(b"exported file")
         media = self.api.media
@@ -153,7 +159,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.request("GET", route + "4")[0], 409)
 
     def test_received_downloads_are_bound_to_the_completed_transfer(self):
-        self.pair()
+        self.open_link()
         temp = self.directory / "partial"
         temp.write_bytes(b"browser-download")
         transfer = self.api.transfer
@@ -167,7 +173,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.request("GET", route)[0], 404)
 
     def test_image_uploads_archive_and_stale_downloads(self):
-        self.pair()
+        self.open_link()
         data = io.BytesIO()
         Image.new("RGBA", (24, 16)).save(data, "PNG")
         handles = [self.upload("图片.png", data.getvalue()) for _ in range(2)]
@@ -191,7 +197,7 @@ class BrowserTests(unittest.TestCase):
         self.assertIn("result", self.rpc("images.remove", "all", state["taskId"]))
         self.assertEqual(self.request("GET", prefix + "zip" + query)[0], 400)
 
-    def test_native_entry_reuses_server_and_lan_pairing_is_revoked(self):
+    def test_native_entry_reuses_server_and_old_link_is_revoked(self):
         access = BrowserAccess(self.api)
         self.addCleanup(access._uploads.close)
         self.addCleanup(access._close)
@@ -199,10 +205,80 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(access.open_local()["local"], access.open_local()["local"])
             first, second = opener.call_args_list
             self.assertEqual(first.args[0], second.args[0])
-        with patch("desktop_toolbox.web.network_addresses", return_value=["127.0.0.1"]):
-            shared = access.share("127.0.0.1")
-            self.assertTrue(shared["lan"] and shared["code"] and shared["qr"])
-            ticket = access._lan.link
-            self.assertEqual(access.stop()["lan"], "")
-            access.share("127.0.0.1")
-            self.assertNotEqual(access._lan.link, ticket)
+        shared = access.share("127.0.0.1")
+        self.assertTrue(shared["lan"] and shared["link"] and shared["qr"])
+        self.listener = access._lan
+        self.origin = self.listener.url.rstrip("/")
+        self.open_link()
+        _, port = self.listener.sock.getsockname()
+        self.assertEqual(access.stop()["link"], "")
+        access.share("0.0.0.0", port, "http://toolbox.example.test:40841")
+        self.listener = access._lan
+        self.assertEqual(self.listener.sock.getsockname(), ("0.0.0.0", port))
+        self.assertNotEqual(urlsplit(self.listener.link).path, urlsplit(shared["link"]).path)
+        authority = {"Host": "toolbox.example.test:40841", "Origin": "http://toolbox.example.test:40841"}
+        self.assertEqual(self.request("GET", "/app/api/results/media/x", **authority)[0], 401)
+        self.assertEqual(self.request("GET", urlsplit(shared["link"]).path, **authority)[0], 404)
+
+    def test_public_network_host_without_public_url(self):
+        self.listener = Listener(self.api, self.uploads, "0.0.0.0")
+        self.addCleanup(self.listener.close)
+        host = "203.0.113.10:40841"
+        forwarded = {"X-Forwarded-Proto": "https"}
+        self.assertEqual(self.request("GET", "/app/", Host="invalid.example:99999")[0], 403)
+        headers = self.open_link(Host=host, **forwarded)
+        self.assertNotIn("Secure", headers["set-cookie"].split("; "))
+        self.assertIn(b"data-browser", self.request("GET", "/app/", Host=host)[2])
+        rpc = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "get_theme"})
+        self.assertEqual(self.request("POST", "/app/api/rpc", rpc, Host=host, Origin=f"http://{host}")[0], 200)
+        self.assertEqual(self.request("POST", "/app/api/rpc", rpc, Host=host, Origin=f"https://{host}",
+                                      **forwarded)[0], 403)
+
+    def test_https_reverse_proxy_without_public_url(self):
+        host = "toolbox.example.test:8443"
+        proxy_headers = {"Host": host, "X-Forwarded-Proto": "https"}
+        self.assertEqual(self.request("GET", "/app/", Host=host)[0], 403)
+        headers = self.open_link(**proxy_headers)
+        self.assertIn("Secure", headers["set-cookie"].split("; "))
+        self.assertIn(b"data-browser", self.request("GET", "/app/", **proxy_headers)[2])
+        rpc = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "get_theme"})
+        self.assertEqual(self.request("POST", "/app/api/rpc", rpc, Origin=f"https://{host}", **proxy_headers)[0], 200)
+        self.assertEqual(self.request("POST", "/app/api/rpc", rpc, Origin=f"http://{host}", **proxy_headers)[0], 403)
+
+    def test_configured_public_url_generates_an_https_link(self):
+        self.listener = Listener(self.api, self.uploads, "127.0.0.1", public_url="https://toolbox.example.test:8443/")
+        self.addCleanup(self.listener.close)
+        parts = urlsplit(self.listener.link)
+        self.assertEqual((parts.scheme, parts.netloc), ("https", "toolbox.example.test:8443"))
+        self.assertTrue(parts.path.startswith("/app/access/"))
+        self.assertIn("Secure", self.open_link(Host=parts.netloc)["set-cookie"].split("; "))
+        self.assertEqual(self.request("GET", "/app/", Host="unconfigured.example.test", **{
+            "X-Forwarded-Host": parts.netloc,
+        })[0], 403)
+
+    def test_detect_public_ip_accepts_only_a_public_ipv4_response(self):
+        browser = BrowserAccess(self.api)
+        self.addCleanup(browser._uploads.close)
+        self.addCleanup(browser._close)
+        with patch("desktop_toolbox.web.urlopen") as open_url:
+            response = open_url.return_value.__enter__.return_value
+            response.read.return_value = b"8.8.4.4\n"
+            self.assertEqual(browser.detect_public_ip(), "8.8.4.4")
+            self.assertEqual(open_url.call_args.args[0].full_url, "https://api-ipv4.ip.sb/ip")
+            response.read.assert_called_with(64)
+            for payload in (b"10.1.0.13", b"224.0.1.1", b"2001:4860:4860::8888", b"invalid", b"\xff"):
+                with self.subTest(payload=payload), self.assertRaisesRegex(ValueError, "无法检测公网 IPv4"):
+                    response.read.return_value = payload
+                    browser.detect_public_ip()
+            open_url.side_effect = TimeoutError()
+            with self.assertRaisesRegex(ValueError, "无法检测公网 IPv4"):
+                browser.detect_public_ip()
+
+    def test_public_url_is_a_browser_origin(self):
+        self.assertEqual(parse_public_url("https://Toolbox.Example.test:443/"), ("https", "toolbox.example.test"))
+        self.assertEqual(parse_public_url("https://[2001:0db8::1]:8443"), ("https", "[2001:db8::1]:8443"))
+        for value in ("toolbox.example.test", "https://user@toolbox.example.test", "https://example.test/app/",
+                      "https://example.test?", "https://example.test#", "https://example.test:0",
+                      "https://example.test:65536"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                parse_public_url(value)

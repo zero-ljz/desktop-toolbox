@@ -2,7 +2,6 @@
 export const inBrowser = document.documentElement.hasAttribute("data-browser");
 let requestId = 0;
 if (inBrowser) {
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   document.querySelectorAll(".host-name").forEach(el => { el.textContent = location.hostname; });
 }
 

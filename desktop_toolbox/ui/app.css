@@ -127,11 +127,7 @@ kbd { font: 12px var(--ds-font-mono); }
   .pane textarea { height: 100px; }
 }
 
-.pair-page { display: grid; place-items: center; min-height: 100dvh; margin: 0; }
-.pair-page main { width: min(350px, 92vw); padding: 24px; box-sizing: border-box; }
-.pair-page h1 { font-size: 22px; margin: 0 0 20px; }
-.pair-page form, #browser-access { display: grid; gap: 12px; }
-.pair-page input { font-size: 18px; letter-spacing: .15em; }
+#browser-access { display: grid; gap: 12px; }
 #browser-access { margin-top: 12px; padding: 18px; }
 #browser-access h2 { font-size: 16px; margin: 0; }
 .browser-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -160,7 +156,10 @@ kbd { font: 12px var(--ds-font-mono); }
 .component-manual { margin: 8px 0 0; }
 .component-feedback:empty { display: none; }
 #components-error { margin: 8px 18px; }
-#browser-link { user-select: all; overflow-wrap: anywhere; }
+#browser-port { max-width: 7rem; }
+#browser-public-url, #browser-link { flex: 1 1 220px; min-width: 0; }
+#browser-link { user-select: all; }
+#browser-ip-result:empty { display: none; }
 #browser-qr { width: 144px; height: 144px; }
 html[data-browser] [data-desktop-only] { display: none !important; }
 
