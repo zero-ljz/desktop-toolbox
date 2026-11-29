@@ -5,7 +5,7 @@ from functools import partial
 from pathlib import Path
 
 
-def main(model_dir=None, argv=None):
+def main(model_dir=None, argv=None, *, debug=False):
     if sys.version_info[:2] != (3, 12):
         raise SystemExit("请使用 Python 3.12 启动桌面工具箱。")
 
@@ -68,8 +68,10 @@ def main(model_dir=None, argv=None):
     window.events.loaded += bind_file_drop
     if caption:
         window.events.shown += lambda: caption(api.get_theme())
-    webview.start(gui="edgechromium" if sys.platform == "win32" else None)
+    if debug:
+        webview.settings["OPEN_DEVTOOLS_IN_DEBUG"] = False
+    webview.start(gui="edgechromium" if sys.platform == "win32" else None, debug=debug)
 
 
 if __name__ == "__main__":
-    main()
+    main(debug=True)

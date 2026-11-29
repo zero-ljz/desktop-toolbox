@@ -19,6 +19,8 @@ sudo apt-get install build-essential pkg-config libcairo2-dev libgirepository1.0
 
 翻译使用对应架构的 CPU wheel，FFmpeg 和 ffprobe 也按架构下载。Linux 数据目录遵循 `XDG_DATA_HOME`，默认是 `~/.local/share/desktop-toolbox/`。
 
+源码版默认启用开发者工具。Windows 双击 `start.cmd` 后，在桌面窗口内按 **F12** 打开。macOS 和 Linux 可在页面内右键选择「检查元素」。
+
 打开「设置」可选择应用主题和导航位置。默认跟随系统主题，工具入口放在侧边。切换到顶部导航后，放不下的工具会收入「更多导航」菜单，设置和关于位于右上角。桌面端和浏览器共用保存在工具箱主机上的选择，下次打开时会恢复。
 
 语音转文字和音视频转换器支持从文件管理器拖入或复制音视频文件。图片文字识别和图片物体消除支持拖入或复制单张 PNG、JPEG，也可直接粘贴截图。在对应工具页面按 `Ctrl + V`（macOS 为 `⌘ + V`）粘贴。「文件与文本互传」的「共享文件」区域和对端网页的「发送到电脑」区域都支持拖入文件、粘贴文件和粘贴截图。
@@ -261,7 +263,7 @@ Windows 和 macOS 使用系统电源管理接口。Linux 从当前图形会话�
 
 界面图标取自微软的 Fluent UI System Icons（`@fluentui/svg-icons` 1.1.347，MIT 许可）。用到的 SVG 和许可证随应用保存在 `desktop_toolbox/ui/vendor/fluent-icons/`，桌面和局域网客户端均从本机加载图标。[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
 
-项目随附相邻 `desktop-ui-kit` 仓库生成的样式、输入控件、下拉框、Pivot 标签页、导航和工具提示组件，来源版本为 `87f165bf69b3e3378b32842ce77ed51641f36a2e`。更新组件库后，在本项目根目录执行以下命令即可同步。
+项目随附相邻 `desktop-ui-kit` 仓库生成的样式、输入控件、下拉框、Pivot 标签页、导航和工具提示组件，来源版本为 `1e1d2c08a09964e42000baf830dcc9012f7d1e7e`。更新组件库后，在本项目根目录执行以下命令即可同步。
 
 ```powershell
 npm --prefix ..\desktop-ui-kit run build
