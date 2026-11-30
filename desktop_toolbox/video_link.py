@@ -1,29 +1,51 @@
-"""Resolve one shared video link to temporary media for local transcription."""
+"""Shared link parsing and yt-dlp settings for downloads and transcription."""
 
 import re
 from pathlib import Path, PureWindowsPath
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 
-def shared_url(text):
+def _douyin_video_url(url, parts):
+    if parts.hostname in ("douyin.com", "www.douyin.com") and not parts.path.startswith("/video/"):
+        ids = parse_qs(parts.query).get("modal_id", [])
+        if len(ids) == 1 and re.fullmatch(r"[0-9]+", ids[0]):
+            return f"https://www.douyin.com/video/{ids[0]}"
+    return url
+
+
+def shared_urls(text):
     if not isinstance(text, str):
         raise ValueError("请粘贴视频链接或含链接的分享文案。")
-    urls = set()
+    urls = {}
     for match in re.finditer(r"""https?://[^\s<>"“”‘’【】《》，。！？；、（）]+""", text, re.I):
         url = match.group().rstrip(".,;!'")
         for opening, closing in (("(", ")"), ("[", "]")):
             while url.endswith(closing) and url.count(closing) > url.count(opening):
                 url = url[:-1]
         try:
-            if urlsplit(url).hostname:
-                urls.add(url)
+            parts = urlsplit(url)
+            if parts.hostname and (parts.port is None or parts.port > 0):
+                urls[_douyin_video_url(url, parts)] = None
         except ValueError:
             continue
     if not urls:
         raise ValueError("未找到有效的 http 或 https 链接，请重新粘贴。")
+    return list(urls)
+
+
+def shared_url(text):
+    urls = shared_urls(text)
     if len(urls) != 1:
         raise ValueError("文案中有多个链接，请一次粘贴一个视频链接。")
-    return urls.pop()
+    return urls[0]
+
+
+def downloader_options(executable):
+    return {
+        "ffmpeg_location": str(executable),
+        "js_runtimes": {"deno": {}, "node": {}},
+        "quiet": True, "noprogress": True, "color": "never", "cachedir": False, "socket_timeout": 20,
+    }
 
 
 def download_audio(url, directory, executable, report, abort):
@@ -43,13 +65,11 @@ def download_audio(url, directory, executable, report, abort):
             last_percent = percent
 
     options = {
+        **downloader_options(executable),
         "format": "bestaudio/best", "noplaylist": True,
         "extract_flat": "in_playlist", "playlist_items": "1",
         "paths": {"home": str(directory)}, "outtmpl": "media.%(ext)s",
-        "ffmpeg_location": str(executable), "fixup": "never",
-        "js_runtimes": {"deno": {}, "node": {}},
-        "quiet": True, "noprogress": True, "no_warnings": True, "cachedir": False,
-        "socket_timeout": 20, "progress_hooks": [progress],
+        "fixup": "never", "no_warnings": True, "progress_hooks": [progress],
     }
     try:
         with YoutubeDL(options) as downloader:

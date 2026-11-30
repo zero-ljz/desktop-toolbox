@@ -22,6 +22,7 @@ from .synthesis import SynthesisTool
 from .task import ModelTask
 from .transfer import TransferTool
 from .translation import LANGUAGES, MAX_CHARS, Translator
+from .web_download import WebDownloadTool
 
 
 class ToolboxAPI(ModelTask):
@@ -45,6 +46,7 @@ class ToolboxAPI(ModelTask):
         self.speech = SpeechTool(directory, file_dialog, engine, self.awake)
         self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)
         self.media = MediaTool(engine, file_dialog, self.awake)
+        self.web_download = WebDownloadTool(directory.parent, engine, file_dialog)
         self.file_downloader = FileDownloader(directory.parent / "file-downloader", file_dialog) if file_dialog else None
         self.images = ImageConverter(file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
@@ -127,6 +129,7 @@ class ToolboxAPI(ModelTask):
         self.awake._close()
         self.disk_analyzer._close()
         self.media._close()
+        self.web_download._close()
         if self.file_downloader:
             self.file_downloader._close()
         self.images._close()

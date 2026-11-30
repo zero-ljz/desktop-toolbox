@@ -1,4 +1,4 @@
-"""Download and verify the two executables shared by the speech and media tools."""
+"""Download and verify the two executables shared by the audio and video tools."""
 
 import gzip
 import os

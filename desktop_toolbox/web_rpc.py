@@ -29,6 +29,7 @@ METHODS = {
     "ocr": MODEL,
     "removal": (*MODEL, "current_document", "remove", "undo", "select_person"),
     "media": ("status", "start", "cancel", "remove", "download_engine", "pause_download"),
+    "web_download": ("enqueue", "download_engine", "pause_download"),
     "images": ("status", "start", "cancel", "remove", "preview"),
     "transfer": ("status", "networks", "connection_settings", "start", "stop", "remove", "set_uploads",
                  "clear_history", "send_text", "clear_texts", "cancel"),
@@ -108,6 +109,10 @@ class WebRPC:
             "files.discard": self.discard,
             "disk_analyzer.start": self.scan,
             "transfer.receive_folder": self.receive_folder,
+            "web_download.status": lambda: api.web_download.status(browser=True),
+            "web_download.retry": lambda key: api.web_download.retry(key, browser=True),
+            "web_download.cancel": lambda key=None: api.web_download.cancel(key, browser=True),
+            "web_download.clear_finished": lambda: api.web_download.clear_finished(browser=True),
         })
 
     def discard(self, files):

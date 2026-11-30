@@ -125,10 +125,12 @@ def application(api, uploads, host, bound_ip, port, tls, ticket, public_origin=N
         if tool == "images":
             stream, name = api.images._output_source(key, int(request.query_params["taskId"]))
             return OpenFileResponse(stream, name)
-        if tool in ("media", "transfer"):
+        if tool in ("media", "web_download", "transfer"):
             try:
                 if tool == "media":
                     stream, name, _ = api.media._output_source(key, int(request.query_params["taskId"]))
+                elif tool == "web_download":
+                    stream, name, _ = api.web_download._output_source(key, browser=True)
                 else:
                     stream, name, _ = api.transfer._source(key, received=True)
             except TransferError as exc:

@@ -1,0 +1,30 @@
+.web-download-card { margin-top: 14px; padding: 16px 20px; min-width: 0; }
+#web-download-form { display: grid; gap: 12px; font-size: 13px; }
+#web-download-links { width: 100%; min-height: 4.5rem; resize: vertical; }
+.web-download-playlist { display: flex; align-items: center; gap: 8px; width: fit-content; }
+.web-download-cookie-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+#web-download-cookie-name { overflow-wrap: anywhere; }
+.web-download-cookie-note { margin: 6px 0 0; }
+.web-download-browser-note { margin: 0; }
+.web-download-queue-head, .web-download-job-head, .web-download-buttons, .web-download-files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.web-download-queue-head { flex-wrap: wrap; }
+.web-download-queue-head h2 { margin: 0; }
+.web-download-buttons { flex-wrap: wrap; justify-content: end; flex: none; }
+#web-download-jobs, .web-download-files { padding: 0; margin: 0; list-style: none; }
+#web-download-jobs > li { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ds-border); }
+.web-download-job-text, .web-download-files span { min-width: 0; overflow-wrap: anywhere; }
+.web-download-job-text strong, .web-download-files { font-size: 13px; }
+.web-download-stage, .web-download-source, .web-download-problem {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.web-download-problem { color: var(--ds-danger); }
+#web-download-jobs progress { display: block; width: 100%; margin-top: 6px; }
+.web-download-files li { gap: 12px; margin-top: 7px; }
+.web-download-files button { flex: none; }

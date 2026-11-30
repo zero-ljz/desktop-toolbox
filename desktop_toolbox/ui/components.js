@@ -9,7 +9,7 @@ const catalog = {
   synthesis: ["Qwen3-TTS 1.7B", "语音合成", "speaker-2"],
   ocr: ["RapidOCR", "图片文字识别", "scan-text"],
   removal: ["RTMDet-Ins 与 LaMa", "图片物体消除", "eraser"],
-  ffmpeg: ["FFmpeg", "语音转文字、音视频转换器", "video-clip"]
+  ffmpeg: ["FFmpeg", "语音转文字、音视频转换器、网站音视频下载", "video-clip"]
 };
 const el = id => document.getElementById(id);
 const rows = new Map(), pending = new Set();

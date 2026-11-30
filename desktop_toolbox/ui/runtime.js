@@ -118,7 +118,7 @@ function namespace(prefix) {
     get(_, name) { return (...params) => rpc(prefix + name, ...params); }
   });
 }
-for (const tool of ["network", "hosts", "awake", "components", "ocr", "removal", "images", "media", "speech", "synthesis", "transfer", "disk_analyzer"]) {
+for (const tool of ["network", "hosts", "awake", "components", "ocr", "removal", "images", "media", "web_download", "speech", "synthesis", "transfer", "disk_analyzer"]) {
   const methods = Object.create(null);
   if (["ocr", "removal", "images", "media", "speech", "transfer"].includes(tool)) {
     methods.import_files = (files, lang, keepAwake) => importFiles(tool, files, lang, keepAwake);
@@ -131,6 +131,7 @@ for (const tool of ["network", "hosts", "awake", "components", "ocr", "removal",
   }
   if (tool === "ocr") methods.paste = async () => importFiles(tool, [await pasteImage()]);
   if (["speech", "synthesis", "removal"].includes(tool)) methods.export = (key, session) => downloadResult(tool, key, session);
+  if (tool === "web_download") methods.open_output = key => downloadResult(tool, key);
   if (tool === "media") {
     methods.open_output = (key, taskId) => downloadResult(tool, key, taskId);
     methods.preview = async (key, settings) => {

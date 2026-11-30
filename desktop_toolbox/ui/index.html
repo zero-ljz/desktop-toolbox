@@ -22,6 +22,8 @@
   <script type="module" src="synthesis.js"></script>
   <script type="module" src="media.js"></script>
   <link rel="stylesheet" href="media.css">
+  <script type="module" src="web-download.js"></script>
+  <link rel="stylesheet" href="web-download.css">
   <script type="module" src="file-downloader.js"></script>
   <link rel="stylesheet" href="file-downloader.css">
   <script type="module" src="images.js"></script>
@@ -568,6 +570,63 @@
           <span class="media-muted" role="status" id="media-status"></span>
         </div>
         <p class="message" role="alert" id="media-error" hidden></p>
+      </section>
+      <section class="ds-page" id="web-download" data-tool-icon="link" aria-labelledby="web-download-title" hidden>
+        <h1 id="web-download-title" tabindex="-1">网站音视频下载</h1>
+        <div class="section-card model-card" id="web-download-engine" hidden>
+          <div class="model-row">
+            <span class="model-icon icon" data-icon="video-clip" aria-hidden="true"></span>
+            <div class="model-info">
+              <strong>FFmpeg</strong>
+              <div class="model-caption"><span></span><span role="status">正在读取组件状态…</span></div>
+            </div>
+            <button type="button" id="web-download-engine-button" class="btn" disabled>下载 FFmpeg</button>
+          </div>
+          <progress class="progress-bar" aria-label="FFmpeg 下载进度" hidden></progress>
+        </div>
+        <form class="section-card web-download-card" id="web-download-form">
+          <label for="web-download-links">媒体链接或分享文案</label>
+          <textarea id="web-download-links" class="input-text" rows="3" maxlength="32000" required
+                    placeholder="粘贴视频、音频或播放列表链接，可一次粘贴多个"></textarea>
+          <div class="media-fields">
+            <div id="web-download-mode-field"><label for="web-download-mode">下载类型</label></div>
+            <div id="web-download-format-field"><label for="web-download-format">输出格式</label></div>
+            <div id="web-download-height-field"><label for="web-download-height">视频画质</label></div>
+          </div>
+          <label class="web-download-playlist">
+            <input type="checkbox" class="winui-checkbox" id="web-download-playlist">下载播放列表（每个链接最多 100 项）
+          </label>
+          <details data-desktop-only>
+            <summary>网站登录（可选）</summary>
+            <div class="web-download-cookie-controls">
+              <button class="btn" type="button" id="web-download-choose-cookies" disabled>选择 Cookies 文件</button>
+              <span class="media-muted" id="web-download-cookie-name" role="status">支持 Netscape 格式的 cookies.txt</span>
+              <button class="quiet" type="button" id="web-download-clear-cookies" hidden>移除</button>
+            </div>
+            <p class="media-muted web-download-cookie-note">使用 Cookies 的任务及结果显示在桌面端。</p>
+          </details>
+          <div class="media-folder" data-desktop-only>
+            <span class="media-muted">保存到</span><strong id="web-download-folder"></strong>
+            <button class="quiet" type="button" id="web-download-choose" disabled>更改目录</button>
+            <button class="quiet" type="button" id="web-download-open-folder" disabled>打开目录</button>
+          </div>
+          <p class="media-muted web-download-browser-note" data-browser-only>文件保存在工具箱主机上，可从下方队列下载到此设备。</p>
+          <div class="web-download-submit">
+            <button class="btn btn-primary" type="submit" id="web-download-submit" disabled>加入下载队列</button>
+          </div>
+        </form>
+        <p class="message" id="web-download-error" role="alert" hidden></p>
+        <section class="section-card web-download-card" aria-labelledby="web-download-queue-title">
+          <div class="web-download-queue-head">
+            <h2 id="web-download-queue-title">下载队列 <span class="media-muted" id="web-download-count"></span></h2>
+            <div class="web-download-buttons">
+              <button class="quiet" type="button" id="web-download-cancel-all" hidden>取消队列</button>
+              <button class="quiet" type="button" id="web-download-clear" hidden>清除已结束</button>
+            </div>
+          </div>
+          <p class="media-muted" id="web-download-empty">暂无下载任务。</p>
+          <ul id="web-download-jobs"></ul>
+        </section>
       </section>
       <section class="ds-page" id="file-downloader" data-tool-icon="folder-open" data-desktop-only aria-labelledby="file-downloader-title" hidden>
         <h1 id="file-downloader-title" tabindex="-1">文件下载器</h1>

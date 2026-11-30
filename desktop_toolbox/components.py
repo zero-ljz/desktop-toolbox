@@ -31,6 +31,7 @@ class Components:
         self._tools = {"translation": api, "speech": api.speech, "synthesis": api.synthesis,
                        "ocr": api.ocr, "removal": api.removal, "ffmpeg": ffmpeg}
         self._media = api.media
+        self._web_download = api.web_download
         self._use_locks = {"ocr": api.ocr._engine_lock, "removal": api.removal._edit_lock}
 
     def _tool(self, key):
@@ -45,7 +46,7 @@ class Components:
     def _ffmpeg_in_use(self):
         speech = self._tools["speech"]
         return bool((speech._worker and speech._state["ready"]) or self._media._worker
-                    or self._media._loading or self._media._processes)
+                    or self._media._loading or self._media._processes or self._web_download._worker)
 
     def status(self):
         items = []
@@ -108,8 +109,9 @@ class Components:
             if key == "ffmpeg":
                 locks.enter_context(self._tools["speech"]._lock)
                 locks.enter_context(self._media._lock)
+                locks.enter_context(self._web_download._lock)
                 if self._ffmpeg_in_use():
-                    raise ValueError("语音转文字或音视频转换器正在使用 FFmpeg。")
+                    raise ValueError("音视频工具正在使用 FFmpeg。")
             use_lock = self._use_locks.get(key)
             if use_lock:
                 if not use_lock.acquire(blocking=False):

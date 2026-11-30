@@ -18,6 +18,18 @@ class VideoLinkTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 shared_url(invalid)
 
+    def test_douyin_web_pages_with_a_video_id_resolve_to_the_video_url(self):
+        video_id = "6961737553342991651"
+        video = f"https://www.douyin.com/video/{video_id}"
+        for path in ("/", "/search/example", "/jingxuan", "/user/profile"):
+            page = f"https://www.douyin.com{path}?track=1&modal_id={video_id}"
+            with self.subTest(path=path):
+                self.assertEqual(shared_url(f"抖音分享 {page}"), video)
+                self.assertEqual(shared_url(f"{page}\n{video}"), video)
+        for url in (f"https://example.com/search?modal_id={video_id}", "https://www.douyin.com/?modal_id=text"):
+            with self.subTest(url=url):
+                self.assertEqual(shared_url(url), url)
+
     def test_playlists_and_live_streams_never_start_a_download(self):
         with patch("yt_dlp.YoutubeDL") as ydl:
             downloader = ydl.return_value.__enter__.return_value
