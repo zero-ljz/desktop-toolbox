@@ -1,0 +1,30 @@
+.file-downloader-card { margin-top: 14px; padding: 16px 20px; }
+.file-downloader-card h2 { margin: 0; font-size: 15px; }
+.file-downloader-muted { margin: 0; color: var(--ds-text-secondary); font-size: 12px; }
+.file-downloader-row { justify-content: space-between; }
+.file-downloader-row, .file-downloader-actions, .file-downloader-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+#file-downloader-form { display: grid; gap: 8px; margin-top: 10px; }
+#file-downloader-links { width: 100%; min-height: 68px; resize: vertical; }
+.file-downloader-folder { flex: 1 1 280px; flex-wrap: nowrap; min-width: 0; font-size: 12px; }
+.file-downloader-folder > :not(strong) { flex: none; }
+#file-downloader-folder { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-downloader-job-name { overflow-wrap: anywhere; }
+#file-downloader-limits { margin-top: 14px; font-size: 12px; }
+#file-downloader-limits summary { width: fit-content; cursor: pointer; color: var(--ds-text-secondary); }
+#file-downloader-limits-form { margin-top: 10px; }
+#file-downloader-limits-form .input-text { width: 84px; margin-inline-start: 5px; }
+#file-downloader-engine-hint, #file-downloader-count { margin-top: 4px; }
+#file-downloader-filters, #file-downloader-empty { margin-top: 12px; }
+.file-downloader-filters { gap: 4px; }
+.file-downloader-filters [aria-pressed="true"] { color: var(--ds-text-primary); background: var(--ds-bg-hover); }
+#file-downloader-jobs { list-style: none; padding: 0; margin: 0; }
+#file-downloader-jobs > li { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ds-border); }
+.file-downloader-job-name { font-size: 13px; }
+.file-downloader-job-detail { margin-top: 4px; font-variant-numeric: tabular-nums; }
+.file-downloader-job-error { color: var(--ds-danger); margin-top: 4px; overflow-wrap: anywhere; }
+#file-downloader progress { width: 100%; margin-top: 8px; }

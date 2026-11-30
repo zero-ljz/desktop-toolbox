@@ -1,6 +1,6 @@
 # Desktop Toolbox
 
-Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、语音合成、音视频转换、图片压缩与转换、图片文字识别、图片物体消除、文件与文本互传、网络工具、系统资源监控、保持唤醒和磁盘空间分析。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，语音合成使用 Qwen3-TTS 1.7B CustomVoice，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa。
+Desktop Toolbox 基于 pywebview 和 Desktop UI Kit 构建，提供本地 AI 翻译、语音转文字、语音合成、音视频转换、文件下载、图片压缩与转换、图片文字识别、图片物体消除、文件与文本互传、网络工具、系统资源监控、保持唤醒和磁盘空间分析。翻译使用腾讯 Hy-MT2，支持其模型卡列出的 38 个语言及变体选项。语音转文字使用多语言 Whisper，语音合成使用 Qwen3-TTS 1.7B CustomVoice，图片文字识别使用 RapidOCR，图片消除使用 RTMDet-Ins 和 LaMa。
 
 ## 启动
 
@@ -161,6 +161,14 @@ sudo install -m 755 audio.cpp/build/bin/audiocpp_cli /usr/local/bin/audiocpp_cli
 1. 打开「图片文字识别」，首次使用时点击「下载模型」。文字检测、方向分类和文字识别三个文件合计 31.75 MB，支持暂停、续传和 SHA-256 校验。就绪后可断网使用。按 `Ctrl + V` 粘贴截图，或点击「打开图片」选择一张 PNG 或 JPEG。
 2. 对照左侧预览校对右侧文字。小字可点击「放大预览」查看。多栏图片的行序可能需要手动调整。
 3. 点击「复制全文」复制校对后的文字，或点击「送去翻译」填入 AI 翻译的原文框。选中一段文字时只发送选区，单次上限为 6000 个字符。
+
+## 文件下载器
+
+在桌面端打开「文件下载器」。可将 HTTP(S) 文件直链和 BitTorrent 磁力链接逐行粘贴，也可选择或拖入 `.torrent` 文件。Windows x64 可在工具内安装并校验 aria2。macOS 可用 `brew install aria2`，Linux 可通过发行版的包管理器安装 `aria2`，装好后点击「重新检测」。[aria2 发布页](https://github.com/aria2/aria2/releases/latest)
+
+默认保存到用户的 `Downloads`，可更改新任务的保存目录。队列显示进度、速度和预计剩余时间，支持暂停、继续、失败重试和定位已下载的文件。展开「并发与限速」可调整同时下载数和总下载速度。
+
+工具箱退出时会保存队列，下次启动自动恢复排队和下载中的任务。手动暂停的任务可点击「继续」。HTTP(S) 断点续传取决于服务器，磁力和种子下载速度取决于可用节点。已完成的文件遇到重名时会自动改名，清除已完成记录会保留文件。
 
 ## 模型与组件
 

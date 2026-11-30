@@ -22,6 +22,8 @@
   <script type="module" src="synthesis.js"></script>
   <script type="module" src="media.js"></script>
   <link rel="stylesheet" href="media.css">
+  <script type="module" src="file-downloader.js"></script>
+  <link rel="stylesheet" href="file-downloader.css">
   <script type="module" src="images.js"></script>
   <link rel="stylesheet" href="images.css">
   <script type="module" src="ocr.js"></script>
@@ -567,6 +569,66 @@
         </div>
         <p class="message" role="alert" id="media-error" hidden></p>
       </section>
+      <section class="ds-page" id="file-downloader" data-tool-icon="folder-open" data-desktop-only aria-labelledby="file-downloader-title" hidden>
+        <h1 id="file-downloader-title" tabindex="-1">文件下载器</h1>
+        <section class="section-card file-downloader-card" id="file-downloader-engine" aria-label="aria2 下载引擎" hidden>
+          <div class="file-downloader-row">
+            <div><strong>aria2 下载引擎</strong><p class="file-downloader-muted" id="file-downloader-engine-hint"></p></div>
+            <div class="file-downloader-actions">
+              <button class="btn" type="button" id="file-downloader-refresh-engine">重新检测</button>
+              <button class="btn btn-primary" type="button" id="file-downloader-install" hidden>安装 aria2</button>
+            </div>
+          </div>
+          <progress class="progress-bar" id="file-downloader-engine-progress" aria-label="aria2 安装进度" hidden></progress>
+        </section>
+        <section class="section-card file-downloader-card" aria-labelledby="file-downloader-new-title">
+          <h2 id="file-downloader-new-title">新建下载</h2>
+          <form id="file-downloader-form">
+            <label for="file-downloader-links" class="file-downloader-muted">HTTP(S) 或磁力链接，每行一条</label>
+            <textarea id="file-downloader-links" class="input-text" maxlength="65536" rows="3" spellcheck="false"
+                      placeholder="粘贴下载链接"></textarea>
+            <div class="file-downloader-row">
+              <div class="file-downloader-actions file-downloader-folder">
+                <span class="file-downloader-muted">保存到</span><strong id="file-downloader-folder"></strong>
+                <button class="quiet" type="button" id="file-downloader-choose-folder" disabled>更改</button>
+                <button class="quiet" type="button" id="file-downloader-open-folder" disabled>打开</button>
+              </div>
+              <div class="file-downloader-actions">
+                <button class="btn" type="button" id="file-downloader-torrents" data-file-drop disabled>导入或拖入种子</button>
+                <button class="btn btn-primary" type="submit" id="file-downloader-add" disabled>加入队列</button>
+              </div>
+            </div>
+          </form>
+          <details id="file-downloader-limits">
+            <summary>并发与限速</summary>
+            <form class="file-downloader-actions" id="file-downloader-limits-form">
+              <label>同时下载数 <input id="file-downloader-concurrency" class="input-text" type="number" min="1" max="16" required></label>
+              <label>总限速（KiB/s） <input id="file-downloader-speed" class="input-text" type="number" min="0" max="1048576" required aria-describedby="file-downloader-speed-hint"></label>
+              <span class="file-downloader-muted" id="file-downloader-speed-hint">0 表示不限速</span>
+              <button class="btn" type="submit" id="file-downloader-save-limits" disabled>应用</button>
+            </form>
+          </details>
+        </section>
+        <p class="message" id="file-downloader-error" role="alert" hidden></p>
+        <section class="section-card file-downloader-card" aria-labelledby="file-downloader-queue-title">
+          <div class="file-downloader-row">
+            <div><h2 id="file-downloader-queue-title">下载队列</h2><p class="file-downloader-muted" id="file-downloader-count"></p></div>
+            <div class="file-downloader-actions">
+              <button class="quiet" type="button" id="file-downloader-pause-all" hidden>全部暂停</button>
+              <button class="quiet" type="button" id="file-downloader-resume-all" hidden>全部继续</button>
+              <button class="quiet" type="button" id="file-downloader-clear" hidden>清除已完成</button>
+            </div>
+          </div>
+          <div class="file-downloader-filters" id="file-downloader-filters" role="group" aria-label="筛选任务" hidden>
+            <button class="quiet" type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button class="quiet" type="button" data-filter="pending" aria-pressed="false">未完成</button>
+            <button class="quiet" type="button" data-filter="done" aria-pressed="false">已完成</button>
+          </div>
+          <p class="file-downloader-muted" id="file-downloader-empty">暂无下载任务。</p>
+          <ul id="file-downloader-jobs"></ul>
+        </section>
+      </section>
+
       <section class="ds-page" id="images" data-tool-icon="image-multiple" aria-labelledby="images-title" hidden>
         <h1 id="images-title" tabindex="-1">图片压缩与转换</h1>
         <section class="section-card media-card" aria-labelledby="images-queue-title">

@@ -8,6 +8,7 @@ from . import appearance, file_owners, model, monitor, ports
 from .awake import AwakeTool
 from .components import Components
 from .disk_analyzer import DiskAnalyzer
+from .file_downloader import FileDownloader
 from .file_import import clipboard_files, single_file
 from .hosts import HostsTool
 from .images import ImageConverter
@@ -44,6 +45,7 @@ class ToolboxAPI(ModelTask):
         self.speech = SpeechTool(directory, file_dialog, engine, self.awake)
         self.synthesis = SynthesisTool(directory / "qwen3-tts-1.7b-customvoice", file_dialog)
         self.media = MediaTool(engine, file_dialog, self.awake)
+        self.file_downloader = FileDownloader(directory.parent / "file-downloader", file_dialog) if file_dialog else None
         self.images = ImageConverter(file_dialog)
         self.ocr = ImageTextTool(directory / "ocr", file_dialog)
         self.removal = RemovalTool(directory, file_dialog)
@@ -125,6 +127,8 @@ class ToolboxAPI(ModelTask):
         self.awake._close()
         self.disk_analyzer._close()
         self.media._close()
+        if self.file_downloader:
+            self.file_downloader._close()
         self.images._close()
         self.transfer.stop()
         self.cancel()

@@ -1,6 +1,9 @@
+import { inBrowser } from "./runtime.js";
+
 const sidebar = document.querySelector(".sidebar");
 const menu = sidebar.querySelector(".sidebar-primary");
-const pages = [...document.querySelectorAll(".content > .ds-page")];
+const pages = [...document.querySelectorAll(".content > .ds-page")]
+  .filter(page => !(inBrowser && page.hasAttribute("data-desktop-only")));
 const pagesById = new Map(pages.map(page => [page.id, page]));
 
 function selectPage(page) {
